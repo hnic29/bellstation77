@@ -586,7 +586,7 @@ function openProfiles(back){profBack=back;if(back==="home")needUser=1;pf=Math.mi
 function profBackOut(){sfx.back();if(profBack==="set"){show("set");paintSet();}else goHome();}
 function finishPick(i){needUser=0;CFG.user=i;save();applyOrder();build();sfx.ok();updStatus();if(profBack==="set"){paint();show("set");paintSet();}else goHome();}
 function pickProfile(){if(pf>=PEOPLE.length){openKb(-1);return;}const i=pf,q=PEOPLE[i];
-  if(q.p&&i!==CFG.user)openPin("verify",q,()=>finishPick(i));else finishPick(i);}
+  if(q.p&&(i!==CFG.user||needUser))openPin("verify",q,()=>finishPick(i));else finishPick(i);}
 function profKey(L,R,U,D,OK,BK){
   if(BK){if(pa>=0&&profBack!=="set"){pa=-1;paintPeople();}else if(!needUser)profBackOut();return;}
   if(pa>=0){if(L||R){pa=(pa+(R?1:2))%3;sfx.move();}else if(U)pa=-1;else if(OK){
@@ -710,7 +710,8 @@ window.onBoxResume=()=>{if(scene==="home")refresh();pollPads();};
 const homeTaps=[];
 let _eb=0;
 window.onBoxMenu=()=>{if(scene==="home"&&!cOpen){okLong=1;clearTimeout(okT);openCtx();}};
-window.onBoxWake=()=>{if(!CFG.wake||scene==="boot")return;closeCtx();wake();if(CFG.boot==="off"){goHome();return;}playBoot(goHome);};
+function lockIfPin(){const q=PEOPLE[CFG.user];if(q&&q.p){needUser=1;profBack="home";openPin("verify",q,()=>{needUser=0;sfx.ok();goHome();});return;}goHome();}
+window.onBoxWake=()=>{if(scene==="boot"||needUser)return;const q=PEOPLE[CFG.user],lock=!!(q&&q.p);if(!CFG.wake&&!lock)return;closeCtx();if(!CFG.wake){lockIfPin();return;}wake();if(CFG.boot==="off"){lockIfPin();return;}playBoot(lockIfPin);};
 window.onBoxHome=()=>{if(needUser&&(scene==="prof"||scene==="kb"||scene==="pin"))return;const now=Date.now();homeTaps.push(now);while(homeTaps.length&&now-homeTaps[0]>1600)homeTaps.shift();
   if(homeTaps.length>=3){homeTaps.length=0;closeCtx();run++;bootT0=-1;bootDone=null;sfx.ok();openProfiles("home");return;}
   if(scene==="boot"){skipBoot();return;}
