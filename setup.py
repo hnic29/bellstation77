@@ -150,7 +150,9 @@ def main():
     else:
         say("  Skipped. Open BS77 from the apps row, or run later:  python tools/debloat.py")
 
-    say("\nAll done. Press Home on the remote to see BS77.")
+    adb(adb_path, box, "shell", "am", "start", "-n", PKG + "/.MainActivity")
+    say("
+All done. BS77 is starting on the TV: follow the welcome steps there (your name, an optional PIN, and which apps you want).")
     say("Next: install your cloud gaming apps (GeForce NOW, Xbox, Luna, Blacknut...) from the Play Store on the box.")
     say("The launcher shows each app's tile as soon as it is installed.")
     if os.name == "nt" and not YES:
