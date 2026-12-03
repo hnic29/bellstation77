@@ -300,10 +300,28 @@ public class MainActivity extends Activity {
 
         /** Blacknut game ids from the box log, as [[seconds, id], ...] oldest first. Needs READ_LOGS (granted over adb); [] without it. */
         @JavascriptInterface
-        public String recentPlays() {
+        public void requestRecent() {
+            new Thread(new Runnable() {
+                public void run() {
+                    final String r = readRecent();
+                    web.post(new Runnable() {
+                        public void run() { js("window.onRecent&&onRecent(" + JSONObject.quote(r) + ")"); }
+                    });
+                }
+            }).start();
+        }
+
+        private String readRecent() {
             JSONArray out = new JSONArray();
             try {
-                Process pr = Runtime.getRuntime().exec(new String[]{"logcat", "-d", "-v", "epoch", "ReactNativeHandler:I", "*:S"});
+                final Process pr = Runtime.getRuntime().exec(new String[]{"logcat", "-d", "-v", "epoch", "ReactNativeHandler:I", "*:S"});
+                // logcat can hang if Android is asking about log access: give up after 4 seconds
+                new Thread(new Runnable() {
+                    public void run() {
+                        try { Thread.sleep(4000); } catch (Exception e) { /* ignore */ }
+                        pr.destroy();
+                    }
+                }).start();
                 java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(pr.getInputStream()));
                 java.util.regex.Pattern rx = java.util.regex.Pattern.compile("^\\s*(\\d+)\\.\\d+ .*__android_play.*?\"game\":\"([0-9a-f]{24})\"");
                 String line, lastId = ""; long lastT = 0;

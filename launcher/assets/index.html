@@ -322,9 +322,11 @@ function recKey(){return "bs77rec"+PEOPLE[CFG.user].id;}
 function recAll(){try{return JSON.parse(localStorage.getItem(recKey())||"{}")||{};}catch(e){return {};}}
 function metaAll(){try{return JSON.parse(localStorage.getItem("bs77meta")||"{}")||{};}catch(e){return {};}}
 /* Blacknut writes each game id it starts to the box log; keep the latest per player */
-function syncRecent(){try{if(!B.recentPlays||!PEOPLE[CFG.user])return;const a=JSON.parse(B.recentPlays()||"[]");if(!a.length)return;const r=recAll(),x=r.black||{t:0,ids:[]};let ch=0;
+let recBusy=0;
+function syncRecent(){try{if(!B.requestRecent||!PEOPLE[CFG.user]||recBusy)return;recBusy=1;setTimeout(()=>{recBusy=0;},6000);B.requestRecent();}catch(e){}}
+window.onRecent=s=>{try{recBusy=0;if(!PEOPLE[CFG.user])return;const a=JSON.parse(s||"[]");if(!a.length)return;const r=recAll(),x=r.black||{t:0,ids:[]};let ch=0;
   a.forEach(e=>{if(e[0]>x.t&&GID.black.test(e[1])){x.ids=[e[1]].concat(x.ids.filter(i=>i!==e[1])).slice(0,6);x.t=e[0];ch=1;}});
-  if(ch){r.black=x;localStorage.setItem(recKey(),JSON.stringify(r));}}catch(e){}}
+  if(ch){r.black=x;localStorage.setItem(recKey(),JSON.stringify(r));if(scene==="home")paint();}}catch(e){}};
 function shownGames(s){if(s.sys||!s.pkg||!DEEP[s.id])return[];const l=gamesOf(s).slice(),lg=lastGame(s),k=l.findIndex(x=>x.g===lg);if(k>0)l.unshift(l.splice(k,1)[0]);
   if(s.id!=="black")return l;const ids=((recAll().black||{}).ids||[]).slice(0,3),m=metaAll(),out=[];
   ids.forEach(id=>{out.push(l.find(x=>x.g===id)||Object.assign({g:id,n:"Blacknut game"},m[id]||{}));});
@@ -466,6 +468,7 @@ function paint(){[].forEach.call($("#row").children,(el,i)=>{el.classList.toggle
   paintGames();setArt(s.art,s.tint||s.sys?s.h:null);const hh=$("#hero");hh.classList.remove("sw");void hh.offsetWidth;hh.classList.add("sw");}
 function toast(t){const el=$("#toast");el.textContent=t;el.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove("on"),3200);}
 function act(){const s=SERVICES[fc];if(gi>=0&&shownGames(s).length){playGame();return;}
+  if(!s.sys&&s.pkg&&DEEP[s.id]&&(lastGame(s)||(s.id==="black"&&((recAll().black||{}).ids||[]).length))&&shownGames(s).length){gi=0;setLast(s.id);playGame();return;}
   if(s.sys){sfx.ok();openSettings();return;}
   if(s.pkg){sfx.ok();setLast(s.id);if(!B.launch(s.pkg)){toast(s.name+" could not be opened");refresh();}return;}
   if(s.store===null){sfx.no();toast(s.name+" is not available for this box yet");return;}
