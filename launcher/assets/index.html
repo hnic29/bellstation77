@@ -177,6 +177,12 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;color:var(--fg)
 .pill{display:inline-flex;align-items:center;gap:8px;padding:5px 11px;border-radius:6px;background:rgba(75,227,160,.12);border:1px solid rgba(75,227,160,.4);color:var(--good);font-family:var(--display);font-weight:600;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
 .pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
 .pill.need{background:rgba(255,180,84,.12);border-color:rgba(255,180,84,.45);color:var(--warn)}
+#hGames{margin:20px 0 0 22px;vertical-align:top;height:48px;display:none;align-items:center;gap:10px;max-width:520px;overflow:visible;white-space:nowrap}
+#hGames .gl{font-family:var(--display);font-weight:600;font-size:11px;letter-spacing:.16em;color:#9fb2cf}
+#hGames .gm{height:38px;padding:0 18px;border-radius:10px;background:rgba(14,19,28,.82);border:1.5px solid var(--line);display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:#d6e2f5}
+#hGames .gm i{font-style:normal;font-size:9px;letter-spacing:.14em;color:var(--good);font-family:var(--display)}
+#hGames .gm.focus{background:#fff;color:#05070c;border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.25)}
+#hGames .gm.focus i{color:#0a7a3b}
 .cta{margin-top:20px;display:inline-flex;align-items:center;gap:12px;height:48px;padding:0 24px 0 14px;border-radius:12px;background:#fff;color:#05070c;font-family:var(--display);font-weight:700;font-size:17px;letter-spacing:.14em;text-transform:uppercase;box-shadow:0 0 0 3px rgba(255,255,255,.18)}
 .cta b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid #05070c;font-size:12px}
 #hero.sw>*{animation:rise .26s cubic-bezier(.2,.8,.2,1) both}
@@ -230,6 +236,7 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;color:var(--fg)
       <p class="bl" id="hBlurb"></p>
       <div class="hmeta"><span class="pill" id="hState"></span><span id="hNote"></span></div>
       <div class="cta"><b>A</b><span id="hAct"></span></div>
+      <div id="hGames"></div>
     </div>
     <div class="rowlab">CLOUD GAMING</div>
     <div id="row"></div>
@@ -294,6 +301,29 @@ const $=s=>document.querySelector(s);
 const B=window.BS77||{apps:()=>"[]",launch:()=>false,store:()=>false,settings:()=>{}};
 
 /* The only apps this home screen shows. pk = known package ids, rx = fallback match on the app's own name. */
+/* pinned games: a game opens inside its cloud app by link (GeForce NOW only so far) */
+const DEEP={gfn:id=>"nvidia://deeplink?action=play-game&game-id="+encodeURIComponent(id)};
+let gi=-1;
+function gKey(){return "bs77games"+PEOPLE[CFG.user].id;}
+function allGames(){try{return JSON.parse(localStorage.getItem(gKey())||"{}")||{};}catch(e){return {};}}
+function gamesOf(s){const l=allGames()[s.id];return Array.isArray(l)?l:[];}
+function saveGames(o){try{localStorage.setItem(gKey(),JSON.stringify(o));}catch(e){}}
+function lgKey(){return "bs77lg"+PEOPLE[CFG.user].id;}
+function lastGame(s){try{return (JSON.parse(localStorage.getItem(lgKey())||"{}")||{})[s.id]||"";}catch(e){return "";}}
+function setLastGame(s,g){try{const o=JSON.parse(localStorage.getItem(lgKey())||"{}")||{};o[s.id]=g;localStorage.setItem(lgKey(),JSON.stringify(o));}catch(e){}}
+function shownGames(s){return(!s.sys&&s.pkg&&DEEP[s.id])?gamesOf(s):[];}
+function paintGames(){const s=SERVICES[fc],l=shownGames(s),el=$("#hGames");
+  if(!l.length){el.style.display="none";gi=-1;return;}
+  if(gi>=l.length)gi=l.length-1;const lg=lastGame(s);
+  el.style.display="inline-flex";
+  el.innerHTML='<span class="gl">'+(gi<0?"GAMES \u25BE":"GAMES")+'</span>'+l.map((g,i)=>'<span class="gm'+(i===gi?" focus":"")+'">'+esc(g.n)+(g.g===lg?" <i>LAST</i>":"")+"</span>").join("");}
+function playGame(){const s=SERVICES[fc],l=shownGames(s),g=l[gi];if(!g)return;sfx.ok();setLastGame(s,g.g);
+  if(!B.launchGame||!B.launchGame(s.pkg,DEEP[s.id](g.g)))toast(g.n+" could not be opened");else toast("Opening "+g.n+"\u2026");paintGames();}
+window.onPinGame=str=>{const p=String(str).split("|"),s=SERVICES.find(x=>x.id===p[0]);
+  if(!s||!DEEP[s.id]||!p[1]||!/^[0-9a-f-]{36}$/i.test(p[2]||"")){toast("Could not pin that game");return;}
+  const o=allGames(),l=Array.isArray(o[s.id])?o[s.id]:[];const k=l.findIndex(x=>x.g===p[2]);
+  if(k>=0)l[k].n=p[1].slice(0,40);else l.push({n:p[1].slice(0,40),g:p[2]});
+  o[s.id]=l;saveGames(o);toast("Pinned "+p[1]+" under "+s.name);paint();};
 const SERVICES=[
   {id:"gfn",name:"GeForce NOW",logo:"gfn.svg",lh:92,by:"NVIDIA",h:"#76b900",blurb:"Play your own PC game library from NVIDIA's cloud.",pk:["com.nvidia.geforcenow"],rx:/geforce/i,art:"ember",store:"com.nvidia.geforcenow"},
   {id:"xcloud",name:"Xbox",logo:"xbox.svg",lh:104,by:"Xbox cloud gaming and remote play",h:"#2fb52f",blurb:"Stream Game Pass games or your own Xbox console.",pk:["eu.hetko.xbplayer"],rx:/xbplayer/i,art:"meridian",store:"eu.hetko.xbplayer"},
@@ -413,22 +443,23 @@ function paint(){[].forEach.call($("#row").children,(el,i)=>{el.classList.toggle
     $("#hAct").textContent=on?"Play":(s.store===null?"Unavailable":"Get app");}
   const lp=lastId(),isL=!s.sys&&s.id===lp&&!!s.pkg;$("#hLast").style.display=isL?"inline-block":"none";if(isL)$("#hAct").textContent="Continue";
   [].forEach.call($("#row").children,(el,i)=>el.classList.toggle("last",!SERVICES[i].sys&&SERVICES[i].id===lp&&!!SERVICES[i].pkg));
-  setArt(s.art,s.tint||s.sys?s.h:null);const hh=$("#hero");hh.classList.remove("sw");void hh.offsetWidth;hh.classList.add("sw");}
+  paintGames();setArt(s.art,s.tint||s.sys?s.h:null);const hh=$("#hero");hh.classList.remove("sw");void hh.offsetWidth;hh.classList.add("sw");}
 function toast(t){const el=$("#toast");el.textContent=t;el.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove("on"),3200);}
-function act(){const s=SERVICES[fc];
+function act(){const s=SERVICES[fc];if(gi>=0&&shownGames(s).length){playGame();return;}
   if(s.sys){sfx.ok();openSettings();return;}
   if(s.pkg){sfx.ok();setLast(s.id);if(!B.launch(s.pkg)){toast(s.name+" could not be opened");refresh();}return;}
   if(s.store===null){sfx.no();toast(s.name+" is not available for this box yet");return;}
   sfx.ok();B.store(s.store||"",s.q||s.name);}
 let pq=0;function paintSoon(){if(pq)return;pq=requestAnimationFrame(()=>{pq=0;paint();});}
-function move(d){const n=Math.max(0,Math.min(SERVICES.length-1,fc+d));if(n===fc)return;fc=n;sfx.move();[].forEach.call($("#row").children,(el,i)=>el.classList.toggle("focus",i===fc));paintSoon();}
+function move(d){const n=Math.max(0,Math.min(SERVICES.length-1,fc+d));if(n===fc)return;fc=n;gi=-1;sfx.move();[].forEach.call($("#row").children,(el,i)=>el.classList.toggle("focus",i===fc));paintSoon();}
 /* ---------- tile menu (hold OK / right click): move, force close, clear cache ---------- */
 let cx=0,cItems=[],cOpen=false,okDown=0,okLong=0,okT=0,okT0=0,mvMode=0,quiet=0,ctxT=0,mvT=0;
 function endMove(){quiet=performance.now()+800;mvMode=0;$("#mvh").classList.remove("on");paint();}
 function saveOrder(){try{localStorage.setItem("bs77order"+PEOPLE[CFG.user].id,JSON.stringify(SERVICES.filter(s=>!s.sys).map(s=>s.id)));}catch(e){}}
 function mv(d){const i=fc,j=fc+d;if(j<0||j>=SERVICES.length-1||SERVICES[i].sys){sfx.no();return;}
   const t=SERVICES[i];SERVICES[i]=SERVICES[j];SERVICES[j]=t;fc=j;saveOrder();build();paint();sfx.move();}
-function ctxItems(s){const a=[{l:"Move",f:()=>{mvMode=1;mvT=performance.now();$("#mvh").classList.add("on");paint();}}];
+function ctxItems(s){if(gi>=0){const g=shownGames(s)[gi];if(g)return[{l:"Unpin "+g.n,f:()=>{const o=allGames();o[s.id]=gamesOf(s).filter(x=>x.g!==g.g);saveGames(o);if(lastGame(s)===g.g)setLastGame(s,"");gi=-1;paint();toast(g.n+" was unpinned");}},{l:"Cancel",f:()=>{}}];}
+  const a=[{l:"Move",f:()=>{mvMode=1;mvT=performance.now();$("#mvh").classList.add("on");paint();}}];
   if(s.pkg){a.push({l:"Force close",f:()=>{if(B.kill)B.kill(s.pkg);toast(s.name+" was closed");}});
     a.push({l:"Clear cache",f:()=>{const r=B.clearCache?B.clearCache(s.pkg):0;toast(r?"Clearing the cache for "+s.name+"\u2026":"Choose Clear cache on the next screen");}});}
   a.push({l:"Cancel",f:()=>{}});return a;}
@@ -696,6 +727,10 @@ document.addEventListener("keydown",e=>{const k=e.key,L=k==="ArrowLeft",R=k==="A
   if(scene==="kb"){kbKey(L,R,U,D,OK,BK);return;}
   if(scene==="pin"){pinKey(L,R,U,D,OK,BK);return;}
   if(scene==="set"){if(U||D){const n=Math.max(0,Math.min(SROWS.length-1,sf+(D?1:-1)));if(n!==sf){sf=n;sfx.move();paintSet();}}else if(L)changeRow(-1);else if(R)changeRow(1);else if(OK)enterRow();else if(BK){sfx.back();goHome();}return;}
+  const gl=shownGames(SERVICES[fc]);
+  if(D&&gl.length&&gi<0){gi=0;sfx.move();paintGames();return;}
+  if(gi>=0){if(L||R){const n=Math.max(0,Math.min(gl.length-1,gi+(R?1:-1)));if(n!==gi){gi=n;sfx.move();paintGames();}return;}
+    if(U||BK){gi=-1;sfx.back();paintGames();return;}}
   if(L)move(-1);else if(R)move(1);
   else if(OK&&e.repeat){if(okDown&&!okLong){okLong=1;clearTimeout(okT);openCtx();}}
   else if(OK&&performance.now()<quiet){}

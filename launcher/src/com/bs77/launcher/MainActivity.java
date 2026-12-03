@@ -164,6 +164,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
+        String pin = i == null ? null : i.getStringExtra("pin");
+        if (pin != null) {
+            // From tools/pin_game.py: "app|Game name|game id"
+            js("window.onPinGame&&onPinGame(" + JSONObject.quote(pin) + ")");
+            return;
+        }
         js("window.onBoxHome&&onBoxHome()");
     }
 
@@ -275,6 +281,26 @@ public class MainActivity extends Activity {
                         try { startActivity(go); } catch (Exception e) { /* ignore */ }
                     }
                 });
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        /** Opens a game inside a cloud app by link. Only the app's own link scheme is allowed. */
+        @JavascriptInterface
+        public boolean launchGame(final String pkg, final String uri) {
+            try {
+                if (pkg == null || !pkg.matches("[A-Za-z0-9_.]+") || uri == null) return false;
+                if (!uri.startsWith("nvidia://deeplink?") || !pkg.equals("com.nvidia.geforcenow")) return false;
+                // A running app ignores a new link, so end it first and give it a moment.
+                ((ActivityManager) getSystemService(Context.ACTIVITY_SERVICE)).killBackgroundProcesses(pkg);
+                final Intent go = new Intent(Intent.ACTION_VIEW, Uri.parse(uri)).setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                web.postDelayed(new Runnable() {
+                    public void run() {
+                        try { startActivity(go); } catch (Exception e) { /* ignore */ }
+                    }
+                }, 600);
                 return true;
             } catch (Exception e) {
                 return false;
