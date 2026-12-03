@@ -3,6 +3,8 @@
     android:accessibilityEventTypes="typeWindowStateChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:canRetrieveWindowContent="true"
+    android:canRequestFilterKeyEvents="true"
+    android:accessibilityFlags="flagRequestFilterKeyEvents"
     android:notificationTimeout="200"
     android:packageNames="com.android.tv.settings,com.android.settings"
     android:description="@string/a11y_desc" />

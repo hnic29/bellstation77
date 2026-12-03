@@ -41,6 +41,10 @@ import java.util.Set;
  */
 public class MainActivity extends Activity {
     private static final String HOST = "bs77.local";
+    static volatile MainActivity front;
+
+    void profileKey() { runOnUiThread(() -> js("window.onBoxProfile&&onBoxProfile()")); }
+
     private WebView web;
     private boolean slept = false;
     private final BroadcastReceiver screen = new BroadcastReceiver() {
@@ -137,6 +141,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        front = this;
         hideBars();
         web.onResume();
         web.requestFocus();
@@ -151,6 +156,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        if (front == this) front = null;
         web.onPause();
         super.onPause();
     }
@@ -170,6 +176,12 @@ public class MainActivity extends Activity {
                     || k == android.view.KeyEvent.KEYCODE_BUTTON_A) && ev.getRepeatCount() == 1) {
                 js("window.onBoxMenu&&onBoxMenu()");
             }
+        }
+        if (k == android.view.KeyEvent.KEYCODE_PROFILE_SWITCH) {
+            if (ev.getAction() == android.view.KeyEvent.ACTION_DOWN && ev.getRepeatCount() == 0) {
+                js("window.onBoxProfile&&onBoxProfile()");
+            }
+            return true;
         }
         return super.dispatchKeyEvent(ev);
     }

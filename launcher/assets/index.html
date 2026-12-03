@@ -233,7 +233,7 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;color:var(--fg)
     </div>
     <div class="rowlab">CLOUD GAMING</div>
     <div id="row"></div>
-    <div class="hints"><span><b>A</b>Select</span><span><b>&#9664; &#9654;</b>Browse</span><span><b>A</b>Hold for options</span></div>
+    <div class="hints"><span><b>A</b>Select</span><span><b>&#9664; &#9654;</b>Browse</span><span><b>A</b>Hold for options</span><span><b>Home &times;3</b>or<b style="margin:0 8px 0 8px">Profile</b>Switch player</span></div>
   </section>
 
   <section class="scene on" id="s-boot">
@@ -712,8 +712,10 @@ let _eb=0;
 window.onBoxMenu=()=>{if(scene==="home"&&!cOpen){okLong=1;clearTimeout(okT);openCtx();}};
 function lockIfPin(){const q=PEOPLE[CFG.user];if(q&&q.p){needUser=1;profBack="home";openPin("verify",q,()=>{needUser=0;sfx.ok();goHome();});return;}goHome();}
 window.onBoxWake=()=>{if(scene==="boot"||needUser)return;const q=PEOPLE[CFG.user],lock=!!(q&&q.p);if(!CFG.wake&&!lock)return;closeCtx();if(!CFG.wake){lockIfPin();return;}wake();if(CFG.boot==="off"){lockIfPin();return;}playBoot(lockIfPin);};
+function switchPlayer(){closeCtx();run++;bootT0=-1;bootDone=null;sfx.ok();openProfiles("home");}
+window.onBoxProfile=()=>{if(needUser||scene==="boot")return;switchPlayer();};
 window.onBoxHome=()=>{if(needUser&&(scene==="prof"||scene==="kb"||scene==="pin"))return;const now=Date.now();homeTaps.push(now);while(homeTaps.length&&now-homeTaps[0]>1600)homeTaps.shift();
-  if(homeTaps.length>=3){homeTaps.length=0;closeCtx();run++;bootT0=-1;bootDone=null;sfx.ok();openProfiles("home");return;}
+  if(homeTaps.length>=3){homeTaps.length=0;switchPlayer();return;}
   if(scene==="boot"){skipBoot();return;}
   closeCtx();if(mvMode)endMove();if(scene!=="home"){run++;bootT0=-1;bootDone=null;goHome();}else{const i=SERVICES.findIndex(s=>!s.sys&&s.pkg&&s.id===lastId());fc=i>=0?i:0;paint();}};
 window.onBoxBack=()=>{if(mvMode){endMove();return;}if(scene==="boot")skipBoot();else if(scene==="set"){sfx.back();goHome();}else if(scene==="prof"){if(pa>=0&&profBack!=="set"){pa=-1;paintPeople();}else if(!needUser)profBackOut();}else if(cOpen){closeCtx();}else if(scene==="kb"||scene==="pin"){openProfiles(profBack);}};

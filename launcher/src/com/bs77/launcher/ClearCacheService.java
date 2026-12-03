@@ -211,6 +211,16 @@ public class ClearCacheService extends AccessibilityService {
     @Override
     public void onAccessibilityEvent(AccessibilityEvent e) { /* work is driven by the poll above */ }
 
+    /** The remote's Profile button is eaten by Android before any app sees it; this sees it first. */
+    @Override
+    protected boolean onKeyEvent(android.view.KeyEvent ev) {
+        if (ev.getKeyCode() != android.view.KeyEvent.KEYCODE_PROFILE_SWITCH) return false;
+        MainActivity m = MainActivity.front;
+        if (m == null) return false;
+        if (ev.getAction() == android.view.KeyEvent.ACTION_DOWN && ev.getRepeatCount() == 0) m.profileKey();
+        return true;
+    }
+
     @Override
     public void onInterrupt() { }
 }
