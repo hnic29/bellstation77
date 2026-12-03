@@ -118,6 +118,7 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;color:var(--fg)
 .person{display:flex;flex-direction:column;align-items:center;gap:16px;transition:transform .12s}
 .person .face{width:132px;height:132px;border-radius:30px;display:grid;place-items:center;font-family:var(--display);font-weight:600;font-size:52px;color:#fff;background:var(--c)}
 .person .n{font-size:18px;font-weight:600;color:var(--muted)}
+.person .face svg{width:88%;height:88%}#kbava svg{width:88%;height:88%}.person .face{position:relative}.person .gb{position:absolute;right:-10px;bottom:-8px;height:26px;padding:0 10px;border-radius:13px;background:#fff;font:700 13px/26px var(--display);letter-spacing:.06em;color:#0b1220;box-shadow:0 0 0 3px #05070c;font-style:normal}
 .person.focus{transform:translateY(-8px) scale(1.06)}
 .person.focus .face{box-shadow:0 0 0 3px #fff}
 .person.focus .n{color:#fff}
@@ -127,8 +128,8 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;color:var(--fg)
 .pb.focus{border-color:#fff;background:rgba(30,40,58,.96);color:#fff}
 .pb.dis{opacity:.4}
 #profnote{font-size:15px;color:var(--muted);height:20px;margin-top:-18px}
-#s-kb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px}
-#s-kb h2{font-family:var(--display);font-weight:600;font-size:34px;letter-spacing:.16em;text-transform:uppercase}
+#s-kb,#s-pin{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px}
+#s-kb h2,#s-pin h2{font-family:var(--display);font-weight:600;font-size:34px;letter-spacing:.16em;text-transform:uppercase}
 .kbtop{display:flex;align-items:center;gap:18px}
 #kbava{display:grid;place-items:center;width:64px;height:64px;border-radius:18px;font-family:var(--display);font-weight:600;font-size:30px;color:#fff}
 #kbname{display:flex;align-items:center;width:460px;height:64px;padding:0 22px;border-radius:14px;background:rgba(14,19,28,.9);border:1.5px solid var(--line);font-family:var(--display);font-weight:600;font-size:30px;letter-spacing:.08em;white-space:pre}
@@ -141,6 +142,8 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;color:var(--fg)
 .kr.act .k{width:150px;font-size:16px;letter-spacing:.06em}
 .kr.act .k:nth-child(3){border-bottom:4px solid var(--c,#3aa0ff)}
 .k.focus{border-color:#fff;background:rgba(30,40,58,.98);color:#fff;transform:scale(1.08)}
+.pd{width:22px;height:22px;border-radius:50%;border:2px solid #6b7a93}.pd.on{background:#fff;border-color:#fff}
+#pindots{display:flex;gap:20px;margin:6px 0 10px}#pinpad{display:flex;flex-direction:column;gap:8px;align-items:center}#pinpad .k{width:96px;height:56px;font-size:24px}#pinpad .k.w{font-size:15px}
 .kbhint{font-size:14px;color:var(--muted)}
 #s-set{padding:96px 0 0 56px}
 #setlist{width:660px;margin-top:22px;display:flex;flex-direction:column;gap:5px}
@@ -231,7 +234,6 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;color:var(--fg)
     <div class="rowlab">CLOUD GAMING</div>
     <div id="row"></div>
     <div class="hints"><span><b>A</b>Select</span><span><b>&#9664; &#9654;</b>Browse</span><span><b>A</b>Hold for options</span></div>
-    <div id="toast"></div>
   </section>
 
   <section class="scene on" id="s-boot">
@@ -249,12 +251,18 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;color:var(--fg)
   </section>
 
   <section class="scene" id="s-prof">
-    <h2>Who's playing?</h2>
+    <h2 id="proftitle">Who's playing?</h2>
     <div class="people" id="people"></div>
-    <div class="pacts" id="pacts"><span class="pb">Rename</span><span class="pb">Remove</span></div>
+    <div class="pacts" id="pacts"><span class="pb">Name &amp; avatar</span><span class="pb">Set PIN</span><span class="pb">Remove</span></div>
     <div id="profnote"></div>
   </section>
 
+  <section class="scene" id="s-pin">
+    <h2 id="pintitle">Enter PIN</h2>
+    <div id="pindots"></div>
+    <div id="pinpad"></div>
+    <div class="kbhint" id="pinhint"></div>
+  </section>
   <section class="scene" id="s-kb">
     <h2>Name the player</h2>
     <div class="kbtop"><b id="kbava"></b><div id="kbname"></div></div>
@@ -269,6 +277,7 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;color:var(--fg)
   </section>
 
   <div id="mvh">MOVING – USE ◄ ► THEN PRESS OK</div>
+  <div id="toast"></div>
   <div id="ctx"><div id="ctxbox"><div id="ctxt"></div><div id="ctxs">Hold OK on any tile for this menu</div><div id="ctxl"></div></div></div>
 
   <div id="status">
@@ -296,7 +305,10 @@ const SERVICES=[
   {id:"settings",name:"Settings",by:"System",h:"#3aa0ff",blurb:"Startup, player, status bar and system options.",art:"bg",sys:1}
 ];
 /* saved tile order; Settings always stays last */
-try{const o=JSON.parse(localStorage.getItem("bs77order")||"[]");if(Array.isArray(o)&&o.length){const w=id=>{const i=o.indexOf(id);return i<0?99:i;},set=SERVICES.pop();SERVICES.sort((a,b)=>w(a.id)-w(b.id));SERVICES.push(set);}}catch(e){}
+const DEFAULT_ORDER=SERVICES.filter(s=>!s.sys).map(s=>s.id);
+function applyOrder(){let o=null;try{const id=PEOPLE[CFG.user].id;o=JSON.parse(localStorage.getItem("bs77order"+id)||(id===0?localStorage.getItem("bs77order"):null)||"null");}catch(e){}
+  if(!Array.isArray(o)||!o.length)o=DEFAULT_ORDER;const w=id=>{const i=o.indexOf(id);return i<0?99:i;};
+  const set=SERVICES.find(s=>s.sys),rest=SERVICES.filter(s=>!s.sys).sort((a,b)=>w(a.id)-w(b.id));SERVICES.length=0;rest.forEach(s=>SERVICES.push(s));SERVICES.push(set);}
 function ico(s,z){if(s.sys)return '<span class="gear" style="width:'+z+'px;height:'+z+'px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/></svg></span>';
   const L=LOGO[s.id];return '<span class="lg" style="--s:'+z+'px;--b:'+L.b+';--k:'+L.k+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+(L.d?'<path d="'+L.d+'"/>':L.g)+'</svg></span>';}
 
@@ -413,22 +425,27 @@ function move(d){const n=Math.max(0,Math.min(SERVICES.length-1,fc+d));if(n===fc)
 /* ---------- tile menu (hold OK / right click): move, force close, clear cache ---------- */
 let cx=0,cItems=[],cOpen=false,okDown=0,okLong=0,okT=0,okT0=0,mvMode=0,quiet=0,ctxT=0,mvT=0;
 function endMove(){quiet=performance.now()+800;mvMode=0;$("#mvh").classList.remove("on");paint();}
-function saveOrder(){try{localStorage.setItem("bs77order",JSON.stringify(SERVICES.filter(s=>!s.sys).map(s=>s.id)));}catch(e){}}
+function saveOrder(){try{localStorage.setItem("bs77order"+PEOPLE[CFG.user].id,JSON.stringify(SERVICES.filter(s=>!s.sys).map(s=>s.id)));}catch(e){}}
 function mv(d){const i=fc,j=fc+d;if(j<0||j>=SERVICES.length-1||SERVICES[i].sys){sfx.no();return;}
   const t=SERVICES[i];SERVICES[i]=SERVICES[j];SERVICES[j]=t;fc=j;saveOrder();build();paint();sfx.move();}
 function ctxItems(s){const a=[{l:"Move",f:()=>{mvMode=1;mvT=performance.now();$("#mvh").classList.add("on");paint();}}];
   if(s.pkg){a.push({l:"Force close",f:()=>{if(B.kill)B.kill(s.pkg);toast(s.name+" was closed");}});
     a.push({l:"Clear cache",f:()=>{const r=B.clearCache?B.clearCache(s.pkg):0;toast(r?"Clearing the cache for "+s.name+"\u2026":"Choose Clear cache on the next screen");}});}
   a.push({l:"Cancel",f:()=>{}});return a;}
-function paintCtx(){$("#ctxt").textContent=SERVICES[fc].name;
+let cTitle="";
+function paintCtx(){$("#ctxt").textContent=cTitle||SERVICES[fc].name;$("#ctxs").style.visibility=cTitle?"hidden":"visible";
   $("#ctxl").innerHTML=cItems.map((it,i)=>'<div class="ci'+(i===cx?" focus":"")+'">'+it.l+"</div>").join("");}
-function openCtx(){const s=SERVICES[fc];if(scene!=="home"||s.sys){sfx.no();return;}cItems=ctxItems(s);cx=0;cOpen=true;ctxT=performance.now();quiet=ctxT+1000;paintCtx();$("#ctx").classList.add("on");sfx.ok();}
+function openList(t,items){cTitle=t;cItems=items;cx=0;cOpen=true;ctxT=performance.now();quiet=ctxT+1000;paintCtx();$("#ctx").classList.add("on");sfx.ok();}
+function openCtx(){const s=SERVICES[fc];if(scene!=="home"||s.sys){sfx.no();return;}cTitle="";cItems=ctxItems(s);cx=0;cOpen=true;ctxT=performance.now();quiet=ctxT+1000;paintCtx();$("#ctx").classList.add("on");sfx.ok();}
 function closeCtx(){if(cOpen)quiet=performance.now()+800;cOpen=false;$("#ctx").classList.remove("on");}
 /* ---------- settings store ---------- */
 const PALETTE=["#3aa0ff","#8f6bff","#ff7a59","#2fd0a0","#ffb454","#ff5d8f","#4b566b"];
 let PEOPLE=[{id:0,n:"Player 1",c:"#3aa0ff"},{id:1,n:"Guest",c:"#4b566b"}];
 try{const pp=JSON.parse(localStorage.getItem("bs77people")||"null");if(Array.isArray(pp)&&pp.length)PEOPLE=pp;}catch(e){}
 function savePeople(){try{localStorage.setItem("bs77people",JSON.stringify(PEOPLE));}catch(e){}}
+const AVATARS=["<rect x=\"24\" y=\"34\" width=\"52\" height=\"42\" rx=\"10\" fill=\"#f2f6ff\"/><rect x=\"33\" y=\"46\" width=\"12\" height=\"10\" rx=\"3\" fill=\"#0b1220\"/><rect x=\"55\" y=\"46\" width=\"12\" height=\"10\" rx=\"3\" fill=\"#0b1220\"/><rect x=\"38\" y=\"64\" width=\"24\" height=\"4\" rx=\"2\" fill=\"#0b1220\"/><path d=\"M50 34V22\" stroke=\"#f2f6ff\" stroke-width=\"4\"/><circle cx=\"50\" cy=\"20\" r=\"5\" fill=\"#f2f6ff\"/><rect x=\"16\" y=\"48\" width=\"8\" height=\"14\" rx=\"3\" fill=\"#f2f6ff\"/><rect x=\"76\" y=\"48\" width=\"8\" height=\"14\" rx=\"3\" fill=\"#f2f6ff\"/>","<circle cx=\"50\" cy=\"52\" r=\"28\" fill=\"#0b1220\"/><rect x=\"22\" y=\"42\" width=\"56\" height=\"18\" rx=\"6\" fill=\"#f2f6ff\"/><ellipse cx=\"38\" cy=\"51\" rx=\"6\" ry=\"4\" fill=\"#0b1220\"/><ellipse cx=\"62\" cy=\"51\" rx=\"6\" ry=\"4\" fill=\"#0b1220\"/><path d=\"M78 40l14-8-4 16z\" fill=\"#0b1220\"/>","<path d=\"M50 80C30 80 22 58 24 44C26 30 38 22 50 22S74 30 76 44C78 58 70 80 50 80z\" fill=\"#e6ffe9\"/><ellipse cx=\"38\" cy=\"50\" rx=\"9\" ry=\"13\" transform=\"rotate(-20 38 50)\" fill=\"#0b1220\"/><ellipse cx=\"62\" cy=\"50\" rx=\"9\" ry=\"13\" transform=\"rotate(20 62 50)\" fill=\"#0b1220\"/><path d=\"M44 68q6 4 12 0\" stroke=\"#0b1220\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>","<path d=\"M20 20L42 38L24 58z\" fill=\"#fff\"/><path d=\"M80 20L58 38L76 58z\" fill=\"#fff\"/><path d=\"M22 40Q50 28 78 40L66 74Q50 84 34 74z\" fill=\"#fff\"/><circle cx=\"39\" cy=\"54\" r=\"4\" fill=\"#0b1220\"/><circle cx=\"61\" cy=\"54\" r=\"4\" fill=\"#0b1220\"/><path d=\"M44 68h12l-6 7z\" fill=\"#0b1220\"/>","<path d=\"M26 50C26 30 38 22 50 22S74 30 74 50C74 58 70 62 66 64V78H34V64C30 62 26 58 26 50z\" fill=\"#f2f6ff\"/><circle cx=\"39\" cy=\"50\" r=\"8\" fill=\"#0b1220\"/><circle cx=\"61\" cy=\"50\" r=\"8\" fill=\"#0b1220\"/><path d=\"M50 58l-4 8h8z\" fill=\"#0b1220\"/><path d=\"M42 78v-8M50 78v-8M58 78v-8\" stroke=\"#0b1220\" stroke-width=\"2.5\"/>","<circle cx=\"50\" cy=\"50\" r=\"30\" fill=\"#f2f6ff\"/><rect x=\"29\" y=\"38\" width=\"42\" height=\"28\" rx=\"14\" fill=\"#0b1220\"/><path d=\"M36 47Q42 42 48 44\" stroke=\"#9fd0ff\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/><rect x=\"42\" y=\"78\" width=\"16\" height=\"6\" rx=\"3\" fill=\"#f2f6ff\"/>","<path d=\"M22 22L40 36L24 56z\" fill=\"#fff\"/><path d=\"M78 22L60 36L76 56z\" fill=\"#fff\"/><ellipse cx=\"50\" cy=\"58\" rx=\"28\" ry=\"24\" fill=\"#fff\"/><circle cx=\"40\" cy=\"56\" r=\"4\" fill=\"#0b1220\"/><circle cx=\"60\" cy=\"56\" r=\"4\" fill=\"#0b1220\"/><path d=\"M46 65h8l-4 4z\" fill=\"#0b1220\"/><path d=\"M18 60V50a32 32 0 0 1 64 0v10\" fill=\"none\" stroke=\"#0b1220\" stroke-width=\"5\"/><rect x=\"14\" y=\"54\" width=\"10\" height=\"16\" rx=\"4\" fill=\"#0b1220\"/><rect x=\"76\" y=\"54\" width=\"10\" height=\"16\" rx=\"4\" fill=\"#0b1220\"/>","<path d=\"M26 84V46C26 32 36 24 50 24S74 32 74 46V84z\" fill=\"#e8edf7\"/><rect x=\"30\" y=\"44\" width=\"40\" height=\"8\" rx=\"3\" fill=\"#0b1220\"/><rect x=\"46\" y=\"52\" width=\"8\" height=\"22\" fill=\"#0b1220\"/><path d=\"M50 24V12\" stroke=\"#fff\" stroke-width=\"5\"/><path d=\"M50 12q14-4 18 6\" stroke=\"#fff\" stroke-width=\"5\" fill=\"none\"/>"],AVNAMES=["Robot", "Ninja", "Alien", "Fox", "Skull", "Astronaut", "Headset cat", "Knight"];
+function av(p){return p.a==null?p.id%AVATARS.length:p.a;}
+function avSvg(i){return '<svg viewBox="0 0 100 100" aria-hidden="true">'+AVATARS[i]+'</svg>';}
 const BOOTS=["mont","sig","bar","wake","off"],BOOTNAME={mont:"Montage",sig:"Signature",bar:"Light bar",wake:"Hardware wake",off:"No startup"};
 const BOOTCAP={mont:"Game art flips past faster and faster, the view pulls back until it plays inside the letters, then the name turns solid. About 11 seconds.",sig:"Light travels the bar, the console wakes, and the screen dives through it to break out above the clouds. About 10 seconds.",bar:"The light bar ignites and the screen rushes forward. About 9 seconds.",wake:"The console lights up, then the screen dives into the light bar. About 9 seconds.",off:"Go straight to the home screen."};
 let CFG={boot:"mont",user:0,ask:1,wake:1,fps:1,bat:1,snd:1};
@@ -556,38 +573,71 @@ function afterBoot(){if(CFG.ask)openProfiles("home");else goHome();}
 
 /* ---------- who's playing ---------- */
 let pf=0,pa=-1,profBack="home";   /* pf: tile (PEOPLE.length = the Add tile); pa: -1 tiles, 0 Rename, 1 Remove */
-function paintPeople(){[].forEach.call($("#people").children,(el,i)=>el.classList.toggle("focus",pa<0&&i===pf));
-  const add=pf>=PEOPLE.length;$("#pacts").style.visibility=add?"hidden":"visible";
-  [].forEach.call($("#pacts").children,(el,i)=>{el.classList.toggle("focus",i===pa);el.classList.toggle("dis",i===1&&PEOPLE.length<2);});
-  $("#profnote").textContent=add?"Create a new player. Each player keeps their own last played game.":"Press OK to play as "+PEOPLE[pf].n+". Press Down to rename or remove.";}
-function buildPeople(){$("#people").innerHTML=PEOPLE.map(p=>'<div class="person" style="--c:'+p.c+'"><span class="face">'+esc(p.n[0].toUpperCase())+'</span><span class="n">'+esc(p.n)+'</span></div>').join("")
-  +'<div class="person add" style="--c:#1b2434"><span class="face">+</span><span class="n">Add player</span></div>';}
+function paintPeople(){const man=profBack==="set";$("#proftitle").textContent=man?"User settings":"Who's playing?";[].forEach.call($("#people").children,(el,i)=>el.classList.toggle("focus",pa<0&&(man||i===pf)));
+  const add=pf>=PEOPLE.length,mine=!add&&pf===CFG.user;$("#pacts").style.visibility=(man&&mine)?"visible":"hidden";
+  [].forEach.call($("#pacts").children,(el,i)=>{el.classList.toggle("focus",i===pa);el.classList.toggle("dis",i===2&&PEOPLE.length<2);if(i===1&&mine)el.textContent=PEOPLE[pf].p?"Change PIN":"Set PIN";});
+  $("#profnote").textContent=add?"Create a new player. Each player keeps their own tile order and last played game.":man?"This is your profile, "+PEOPLE[pf].n+". Rename it, set a PIN, or remove it.":"Press OK to play as "+PEOPLE[pf].n+(PEOPLE[pf].p?" (PIN needed).":".");}
+function buildPeople(){const man=profBack==="set";$("#people").innerHTML=(man?[PEOPLE[CFG.user]]:PEOPLE).map(p=>'<div class="person" style="--c:'+p.c+'"><span class="face">'+avSvg(av(p))+(p.p?'<i class="gb">PIN</i>':'')+'</span><span class="n">'+esc(p.n)+'</span></div>').join("")
+  +(man?"":'<div class="person add" style="--c:#1b2434"><span class="face">+</span><span class="n">Add player</span></div>');}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
-function openProfiles(back){profBack=back;pf=Math.min(CFG.user,PEOPLE.length-1);pa=-1;buildPeople();paintPeople();show("prof");}
+let needUser=0;
+function ph(q,t){let h=5381;const x=q.id+":"+t+":bs77";for(let i=0;i<x.length;i++)h=((h<<5)+h+x.charCodeAt(i))|0;return String(h);}
+function openProfiles(back){profBack=back;if(back==="home")needUser=1;pf=Math.min(CFG.user,PEOPLE.length-1);pa=back==="set"?0:-1;buildPeople();paintPeople();show("prof");}
 function profBackOut(){sfx.back();if(profBack==="set"){show("set");paintSet();}else goHome();}
-function pickProfile(){if(pf>=PEOPLE.length){openKb(-1);return;}CFG.user=pf;save();sfx.ok();updStatus();if(profBack==="set"){show("set");paintSet();}else goHome();}
+function finishPick(i){needUser=0;CFG.user=i;save();applyOrder();build();sfx.ok();updStatus();if(profBack==="set"){paint();show("set");paintSet();}else goHome();}
+function pickProfile(){if(pf>=PEOPLE.length){openKb(-1);return;}const i=pf,q=PEOPLE[i];
+  if(q.p&&i!==CFG.user)openPin("verify",q,()=>finishPick(i));else finishPick(i);}
 function profKey(L,R,U,D,OK,BK){
-  if(BK){if(pa>=0){pa=-1;paintPeople();}else profBackOut();return;}
-  if(pa>=0){if(L||R){pa=pa?0:1;sfx.move();}else if(U)pa=-1;else if(OK){
-      if(pa===0)openKb(pf);
+  if(BK){if(pa>=0&&profBack!=="set"){pa=-1;paintPeople();}else if(!needUser)profBackOut();return;}
+  if(pa>=0){if(L||R){pa=(pa+(R?1:2))%3;sfx.move();}else if(U)pa=-1;else if(OK){
+      const q=PEOPLE[pf];
+      if(pf!==CFG.user){pa=-1;sfx.no();}
+      else if(pa===0)openKb(pf);
+      else if(pa===1){const at=pf,back=()=>pinBack(at);
+        if(q.p)openList("PIN for "+q.n,[{l:"Change PIN",f:()=>openPin("set",q,back)},{l:"Remove PIN",f:()=>{delete q.p;savePeople();buildPeople();paintPeople();toast("PIN removed from "+q.n);}},{l:"Cancel",f:()=>{}}]);
+        else openPin("set",q,back);}
       else if(PEOPLE.length<2){sfx.no();toast("You need at least one player");return;}
-      else{const gone=PEOPLE.splice(pf,1)[0];try{localStorage.removeItem("bs77last"+gone.id);}catch(e){}
-        savePeople();if(CFG.user>=PEOPLE.length)CFG.user=PEOPLE.length-1;else if(CFG.user>pf)CFG.user--;save();
-        pf=Math.min(pf,PEOPLE.length-1);pa=-1;sfx.back();buildPeople();updStatus();toast(gone.n+" was removed");}}
+      else openList("Remove "+q.n+"?",[{l:"Yes, remove "+q.n,f:()=>{const doIt=()=>{show("prof");const gone=PEOPLE.splice(pf,1)[0];try{localStorage.removeItem("bs77last"+gone.id);localStorage.removeItem("bs77order"+gone.id);}catch(e){}
+          savePeople();CFG.user=0;save();applyOrder();build();profBack="home";needUser=1;pf=0;pa=-1;sfx.back();buildPeople();updStatus();paintPeople();toast(gone.n+" was removed. Choose who is playing.");};
+          if(q.p)openPin("verify",q,doIt);else doIt();}},{l:"Cancel",f:()=>{}}]);}
     paintPeople();return;}
   if(L||R){const n=Math.max(0,Math.min(PEOPLE.length,pf+(R?1:-1)));if(n!==pf){pf=n;sfx.move();paintPeople();}}
-  else if(D&&pf<PEOPLE.length){pa=0;sfx.move();paintPeople();}
+  else if(D&&pf<PEOPLE.length&&profBack==="set"){if(pf===CFG.user){pa=0;sfx.move();}else{sfx.no();toast("Switch to "+PEOPLE[pf].n+" first to change them");}paintPeople();}
   else if(OK)pickProfile();}
 
+/* ---------- PIN pad ---------- */
+const PROWS=[["1","2","3"],["4","5","6"],["7","8","9"],["DEL","0","BACK"]];
+let pin={mode:"verify",q:null,txt:"",first:"",r:0,c:0,cb:null};
+function openPin(mode,q,cb){pin={mode,q,txt:"",first:"",r:0,c:0,cb};
+  $("#pinpad").innerHTML=PROWS.map((row,ri)=>'<div class="kr">'+row.map((k,ci)=>'<span class="k'+(k.length>1?" w":"")+'" data-r="'+ri+'" data-c="'+ci+'">'+(k==="DEL"?"Delete":k==="BACK"?"Cancel":k)+"</span>").join("")+"</div>").join("");
+  paintPin();show("pin");}
+function paintPin(){const m=pin.mode;$("#pintitle").textContent=m==="verify"?"PIN for "+pin.q.n:(pin.first?"Confirm the PIN":"Choose a 4 digit PIN for "+pin.q.n);
+  $("#pindots").innerHTML=[0,1,2,3].map(i=>'<i class="pd'+(i<pin.txt.length?" on":"")+'"></i>').join("");
+  $("#pinhint").textContent="Move with the arrows, press OK to enter a digit. Back to cancel.";
+  [].forEach.call($("#pinpad").querySelectorAll(".k"),el=>el.classList.toggle("focus",+el.dataset.r===pin.r&&+el.dataset.c===pin.c));}
+function pinBack(i){openProfiles(profBack);pf=Math.min(i,PEOPLE.length-1);paintPeople();}
+function pinKey(L,R,U,D,OK,BK){
+  if(BK){sfx.back();openProfiles(profBack);return;}
+  if(L)pin.c=Math.max(0,pin.c-1);else if(R)pin.c=Math.min(2,pin.c+1);else if(U)pin.r=Math.max(0,pin.r-1);else if(D)pin.r=Math.min(3,pin.r+1);
+  else if(OK){const k=PROWS[pin.r][pin.c];
+    if(k==="BACK"){sfx.back();openProfiles(profBack);return;}
+    if(k==="DEL")pin.txt=pin.txt.slice(0,-1);
+    else if(pin.txt.length<4){pin.txt+=k;
+      if(pin.txt.length===4){const t=pin.txt;
+        if(pin.mode==="verify"){if(ph(pin.q,t)===pin.q.p){const f=pin.cb;f();return;}sfx.no();toast("Wrong PIN");pin.txt="";}
+        else if(!pin.first){pin.first=t;pin.txt="";}
+        else if(pin.first===t){pin.q.p=ph(pin.q,t);savePeople();sfx.ok();toast("PIN saved for "+pin.q.n);const f=pin.cb;f();return;}
+        else{sfx.no();toast("The PINs did not match. Try again.");pin.first="";pin.txt="";}}}}
+  sfx.move();paintPin();}
+
 /* ---------- on-screen keyboard: name a player ---------- */
-const KROWS=(()=>{const a="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".split(""),r=[];for(let i=0;i<a.length;i+=10)r.push(a.slice(i,i+10));
-  r.push(["SPACE","DELETE","COLOUR","DONE"]);return r;})();
-let kb={r:0,c:0,txt:"",col:0,edit:-1};
-function openKb(i){kb={r:0,c:0,txt:i>=0?PEOPLE[i].n:"",col:i>=0?Math.max(0,PALETTE.indexOf(PEOPLE[i].c)):PEOPLE.length%PALETTE.length,edit:i};
-  $("#kbkeys").innerHTML=KROWS.map((row,ri)=>'<div class="kr'+(ri===KROWS.length-1?" act":"")+'">'+row.map((k,ci)=>'<span class="k" data-r="'+ri+'" data-c="'+ci+'">'+(k==="SPACE"?"Space":k==="DELETE"?"Delete":k==="COLOUR"?"Colour":k==="DONE"?"Done":k)+"</span>").join("")+"</div>").join("");
+const KROWS=["1234567890","QWERTYUIOP","ASDFGHJKL","ZXCVBNM"].map(r=>r.split("")).concat([["SPACE","DELETE","COLOUR","AVATAR","DONE"]]);
+let kb={r:0,c:0,txt:"",col:0,edit:-1,av:0};
+function openKb(i){kb={r:0,c:0,txt:i>=0?PEOPLE[i].n:"",col:i>=0?Math.max(0,PALETTE.indexOf(PEOPLE[i].c)):PEOPLE.length%PALETTE.length,edit:i,av:i>=0?av(PEOPLE[i]):PEOPLE.length%AVATARS.length};
+  $("#kbkeys").innerHTML=KROWS.map((row,ri)=>'<div class="kr'+(ri===KROWS.length-1?" act":"")+'">'+row.map((k,ci)=>'<span class="k" data-r="'+ri+'" data-c="'+ci+'">'+(k==="SPACE"?"Space":k==="DELETE"?"Delete":k==="COLOUR"?"Colour":k==="AVATAR"?"Avatar":k==="DONE"?"Done":k)+"</span>").join("")+"</div>").join("");
   paintKb();show("kb");}
 function paintKb(){const n=kb.txt.trim()||"",c=PALETTE[kb.col];
-  $("#kbname").innerHTML=(esc(kb.txt)||'<i>Type a name</i>')+'<u></u>';$("#kbava").textContent=(kb.txt.trim()[0]||"?").toUpperCase();$("#kbava").style.background=c;
+  $("#kbname").innerHTML=(esc(kb.txt)||'<i>Type a name</i>')+'<u></u>';$("#kbava").innerHTML=avSvg(kb.av);$("#kbava").style.background=c;
   [].forEach.call($("#kbkeys").querySelectorAll(".k"),el=>{const on=+el.dataset.r===kb.r&&+el.dataset.c===kb.c;el.classList.toggle("focus",on);
     if(el.textContent==="Colour")el.style.setProperty("--c",c);});}
 function kbKey(L,R,U,D,OK,BK){
@@ -600,10 +650,11 @@ function kbKey(L,R,U,D,OK,BK){
     if(k==="DELETE")kb.txt=kb.txt.slice(0,-1);
     else if(k==="SPACE"){if(kb.txt.length<12&&kb.txt&&!kb.txt.endsWith(" "))kb.txt+=" ";}
     else if(k==="COLOUR")kb.col=(kb.col+1)%PALETTE.length;
+    else if(k==="AVATAR"){kb.av=(kb.av+1)%AVATARS.length;toast("Avatar: "+AVNAMES[kb.av]);}
     else if(k==="DONE"){const nm=kb.txt.trim();if(!nm){sfx.no();toast("Type a name first");return;}
-      let at;if(kb.edit>=0){PEOPLE[kb.edit].n=nm;PEOPLE[kb.edit].c=PALETTE[kb.col];at=kb.edit;}
-      else{const id=PEOPLE.reduce((m,p)=>Math.max(m,p.id),-1)+1;PEOPLE.push({id,n:nm,c:PALETTE[kb.col]});at=PEOPLE.length-1;}
-      savePeople();sfx.ok();updStatus();openProfiles(profBack);pf=at;paintPeople();return;}
+      let at;if(kb.edit>=0){PEOPLE[kb.edit].n=nm;PEOPLE[kb.edit].c=PALETTE[kb.col];PEOPLE[kb.edit].a=kb.av;at=kb.edit;}
+      else{const id=PEOPLE.reduce((m,p)=>Math.max(m,p.id),-1)+1;PEOPLE.push({id,n:nm,c:PALETTE[kb.col],a:kb.av});at=PEOPLE.length-1;}
+      savePeople();sfx.ok();updStatus();openProfiles(profBack);pf=at;paintPeople();if(kb.edit<0){const q=PEOPLE[at];setTimeout(()=>openList("Set up "+q.n,[{l:"Set a PIN",f:()=>openPin("set",q,()=>pinBack(at))},{l:"No PIN",f:()=>{}}]),250);}return;}
     else if(kb.txt.length<12)kb.txt+=k;}
   sfx.move();paintKb();}
 
@@ -611,7 +662,7 @@ function kbKey(L,R,U,D,OK,BK){
 let sf=0;
 const SROWS=[
   {l:"Startup",k:"boot",opts:BOOTS,fmt:v=>BOOTNAME[v],enter:()=>{sfx.ok();previewBoot();}},
-  {l:"Player",k:"user",get opts(){return PEOPLE.map((p,i)=>i);},fmt:v=>(PEOPLE[v]||PEOPLE[0]).n,enter:()=>openProfiles("set")},
+  {l:"User settings",val:()=>PEOPLE[CFG.user].n,go:()=>openProfiles("set")},
   {l:"Ask who is playing at startup",k:"ask",bool:1},
   {l:"Play startup when waking from sleep",k:"wake",bool:1},
   {l:"Show frame rate",k:"fps",bool:1},
@@ -623,7 +674,7 @@ const SROWS=[
   {l:"Back to home",go:()=>goHome()}];
 function rowVal(r){if(r.val)return r.val();if(r.bool)return CFG[r.k]?"On":"Off";if(r.opts)return "\u2039  "+r.fmt(CFG[r.k])+"  \u203a";return "";}
 function paintSet(){$("#setlist").innerHTML=SROWS.map((r,i)=>'<div class="srow'+(i===sf?" focus":"")+'"><span>'+r.l+'</span><span class="v">'+rowVal(r)+"</span></div>").join("");
-  const r=SROWS[sf];$("#setnote").textContent=r.k==="boot"?BOOTCAP[CFG.boot]+" Press A to preview it.":r.k==="user"?"Press A to pick, add, rename or remove players. Each keeps their own last played game.":r.k==="fps"?"The launcher's own frame rate. Cloud apps run separately and report their own.":r.k==="bat"?"Battery of a paired controller, when the controller reports it.":r.l==="Close all and clear caches"?"Closes every cloud app and clears its cache while a plain screen covers the work.":r.val?"Lets Clear cache press the button for you. Press A to switch it on or off.":"";}
+  const r=SROWS[sf];$("#setnote").textContent=r.k==="boot"?BOOTCAP[CFG.boot]+" Press A to preview it.":r.l==="User settings"?"Rename your profile, set or change its PIN, or remove it. Only the profile you are signed in as is shown. Switch users with a triple press of Home.":r.k==="fps"?"The launcher's own frame rate. Cloud apps run separately and report their own.":r.k==="bat"?"Battery of a paired controller, when the controller reports it.":r.l==="Close all and clear caches"?"Closes every cloud app and clears its cache while a plain screen covers the work.":r.val?"Lets Clear cache press the button for you. Press A to switch it on or off.":"";}
 function openSettings(){sf=0;show("set");paintSet();}
 function changeRow(d){const r=SROWS[sf];if(r.bool){CFG[r.k]=CFG[r.k]?0:1;if(r.k==="snd")soundOn=!!CFG.snd;}
   else if(r.opts){const i=r.opts.indexOf(CFG[r.k]);CFG[r.k]=r.opts[(i+d+r.opts.length)%r.opts.length];}else return;
@@ -643,6 +694,7 @@ document.addEventListener("keydown",e=>{const k=e.key,L=k==="ArrowLeft",R=k==="A
   if(scene==="boot"){skipBoot();return;}
   if(scene==="prof"){profKey(L,R,U,D,OK,BK);return;}
   if(scene==="kb"){kbKey(L,R,U,D,OK,BK);return;}
+  if(scene==="pin"){pinKey(L,R,U,D,OK,BK);return;}
   if(scene==="set"){if(U||D){const n=Math.max(0,Math.min(SROWS.length-1,sf+(D?1:-1)));if(n!==sf){sf=n;sfx.move();paintSet();}}else if(L)changeRow(-1);else if(R)changeRow(1);else if(OK)enterRow();else if(BK){sfx.back();goHome();}return;}
   if(L)move(-1);else if(R)move(1);
   else if(OK&&e.repeat){if(okDown&&!okLong){okLong=1;clearTimeout(okT);openCtx();}}
@@ -650,7 +702,7 @@ document.addEventListener("keydown",e=>{const k=e.key,L=k==="ArrowLeft",R=k==="A
   else if(OK){okDown=1;okLong=0;okT0=performance.now();clearTimeout(okT);okT=setTimeout(()=>{if(okDown){okLong=1;openCtx();}},300);}});
 document.addEventListener("keyup",e=>{if((e.key==="Enter"||e.key===" ")&&okDown){okDown=0;clearTimeout(okT);const lg=okLong,held=performance.now()-okT0>=300;okLong=0;if(!lg&&!cOpen&&scene==="home"&&performance.now()>quiet){if(held)openCtx();else act();}}});
 document.addEventListener("contextmenu",e=>e.preventDefault());
-function show(n){scene=n;["boot","home","prof","set","kb"].forEach(x=>$("#s-"+x).classList.toggle("on",x===n));
+function show(n){scene=n;["boot","home","prof","set","kb","pin"].forEach(x=>$("#s-"+x).classList.toggle("on",x===n));
   $("#art").style.opacity=(n==="home"||n==="set")?1:0;if(n==="set")setArt("bg",null);updStatus();placeClock();}
 let homeT=0;
 function goHome(){clearTimeout(homeT);refresh();const i=SERVICES.findIndex(s=>!s.sys&&s.pkg&&s.id===lastId());if(i>=0)fc=i;paint();show("home");}
@@ -659,15 +711,16 @@ const homeTaps=[];
 let _eb=0;
 window.onBoxMenu=()=>{if(scene==="home"&&!cOpen){okLong=1;clearTimeout(okT);openCtx();}};
 window.onBoxWake=()=>{if(!CFG.wake||scene==="boot")return;closeCtx();wake();if(CFG.boot==="off"){goHome();return;}playBoot(goHome);};
-window.onBoxHome=()=>{const now=Date.now();homeTaps.push(now);while(homeTaps.length&&now-homeTaps[0]>1600)homeTaps.shift();
+window.onBoxHome=()=>{if(needUser&&(scene==="prof"||scene==="kb"||scene==="pin"))return;const now=Date.now();homeTaps.push(now);while(homeTaps.length&&now-homeTaps[0]>1600)homeTaps.shift();
   if(homeTaps.length>=3){homeTaps.length=0;closeCtx();run++;bootT0=-1;bootDone=null;sfx.ok();openProfiles("home");return;}
+  if(scene==="boot"){skipBoot();return;}
   closeCtx();if(mvMode)endMove();if(scene!=="home"){run++;bootT0=-1;bootDone=null;goHome();}else{const i=SERVICES.findIndex(s=>!s.sys&&s.pkg&&s.id===lastId());fc=i>=0?i:0;paint();}};
-window.onBoxBack=()=>{if(mvMode){endMove();return;}if(scene==="boot")skipBoot();else if(scene==="set"){sfx.back();goHome();}else if(scene==="prof"){if(pa>=0){pa=-1;paintPeople();}else profBackOut();}else if(cOpen){closeCtx();}else if(scene==="kb"){openProfiles(profBack);}};
+window.onBoxBack=()=>{if(mvMode){endMove();return;}if(scene==="boot")skipBoot();else if(scene==="set"){sfx.back();goHome();}else if(scene==="prof"){if(pa>=0&&profBack!=="set"){pa=-1;paintPeople();}else if(!needUser)profBackOut();}else if(cOpen){closeCtx();}else if(scene==="kb"||scene==="pin"){openProfiles(profBack);}};
 
 /* ---------- start ---------- */
 function fit(){const s=Math.min(innerWidth/1280,innerHeight/720),st=$("#stage");st.style.transform="scale("+s+")";st.style.left=((innerWidth-1280*s)/2)+"px";st.style.top=((innerHeight-720*s)/2)+"px";}
 addEventListener("resize",fit);fit();
-build();tick();setInterval(tick,1000);
+applyOrder();build();tick();setInterval(tick,1000);
 ["ember","tide","meridian","starfall","wildreach"].forEach(loadCov);
 [].forEach.call(document.querySelectorAll("#art img"),im=>{if(im.decode)im.decode().catch(()=>{});});
 $("#art").style.opacity=0;

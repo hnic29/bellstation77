@@ -101,7 +101,7 @@ Switched off (not deleted; `pm disable-user`):
 
 - **Startup:** Montage, Signature, Light bar, Hardware wake, or no startup. Any key skips it. Pick it in Settings > Startup (A previews it).
 - **Wake from sleep:** when the box wakes with the launcher in front, the chosen startup plays, then home. It does not ask who is playing. Turn it off in Settings. If the box fell asleep inside another app, you wake in that app.
-- **Players:** "Who's playing?" appears after the startup (switch off in Settings). Add, rename (name up to 12 characters, colour pick) and remove players there; press Down on a player for Rename and Remove. Each player keeps their own last played app. Triple-press Home at any time to switch players.
+- **Players:** "Who's playing?" appears after the startup (switch off in Settings). It stays until a player is chosen: Home and Back do nothing there. Choose a player, or Add player (name on a QWERTY keyboard, pick one of eight gamer avatars with the Avatar key, up to 12 characters, colour pick, then an offer to set a 4 digit PIN). A player with a PIN shows a PIN badge and asks for it when chosen. The PIN is a casual lock to keep family members out of each other's profile; it is not strong security. Name & avatar, Set/Change/Remove PIN and Remove live in Settings > User settings, which shows only the profile you are signed in as; removing a profile that has a PIN asks for the PIN first (no other users are listed or switchable there). Each player keeps their own tile order and last played app; the other settings (startup, status bar, sound) are shared by the whole box. Triple-press Home at any time to switch players.
 - **Last played:** a "Last played" tag, a "Last" badge on the tile, a Continue button, and focus starts on that tile.
 - **Status bar:** frame rate (the launcher's own, not the cloud app's), controller battery or "Connected" or "No controller", and the current player. A real controller needs the A, B, X and Y buttons and an analog stick; the box's own remote is ignored. The battery percentage only shows if the controller reports it to Android.
 - **Close all and clear caches** (Settings): closes every installed cloud app, then clears each cache one by one while a plain "Tidying up your games" screen covers the work. It takes about a minute for seven apps. The cache part needs Automatic cache clearing switched on; without it the apps are only closed.
@@ -120,6 +120,7 @@ The box's GPU is weak. The background art settles once (no endless animation), g
 
 - Playing a different player's account inside GeForce NOW, Luna and the other apps is not switched by the launcher; each app keeps its own sign-in.
 - The launcher has no internet permission, so it cannot sign players in with Google or similar.
+- Per-player app sign-ins are not saved: each cloud app keeps its own login in its own private storage, which a launcher cannot swap per player.
 - Holding OK on the remote could not be tested over ADB; it was confirmed on the real remote.
 
 ## Putting it back
