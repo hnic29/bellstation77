@@ -293,6 +293,7 @@ public class MainActivity extends Activity {
             try {
                 if (pkg == null || !pkg.matches("[A-Za-z0-9_.]+") || uri == null) return false;
                 boolean ok = (pkg.equals("com.nvidia.geforcenow") && uri.startsWith("nvidia://deeplink?"))
+                        || (pkg.equals("com.blacknut.app") && uri.matches("blacknut://game/[0-9a-f]{24}/play"))
                         || (pkg.equals("com.amazon.spiderpork") && uri.matches("https://luna\\.amazon\\.com/game/[a-z0-9-]{1,80}/B0[A-Z0-9]{8}\\?autoplay=true"));
                 if (!ok) return false;
                 // A running app ignores a new link, so end it first and give it a moment.

@@ -308,8 +308,8 @@ const B=window.BS77||{apps:()=>"[]",launch:()=>false,store:()=>false,settings:()
 
 /* The only apps this home screen shows. pk = known package ids, rx = fallback match on the app's own name. */
 /* pinned games: a game opens inside its cloud app by link (GeForce NOW only so far) */
-const DEEP={gfn:id=>"nvidia://deeplink?action=play-game&game-id="+encodeURIComponent(id),luna:id=>"https://luna.amazon.com/game/"+id+"?autoplay=true"},
-  GID={gfn:/^[0-9a-f-]{36}$/i,luna:/^[a-z0-9-]{1,80}\/B0[A-Z0-9]{8}$/};
+const DEEP={gfn:id=>"nvidia://deeplink?action=play-game&game-id="+encodeURIComponent(id),luna:id=>"https://luna.amazon.com/game/"+id+"?autoplay=true",black:id=>"blacknut://game/"+id+"/play"},
+  GID={black:/^[0-9a-f]{24}$/,gfn:/^[0-9a-f-]{36}$/i,luna:/^[a-z0-9-]{1,80}\/B0[A-Z0-9]{8}$/};
 let gi=-1;
 function gKey(){return "bs77games"+PEOPLE[CFG.user].id;}
 function allGames(){try{return JSON.parse(localStorage.getItem(gKey())||"{}")||{};}catch(e){return {};}}

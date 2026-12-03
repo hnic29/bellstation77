@@ -58,6 +58,17 @@ def main():
         out = adb("shell", "am", "start", "-n", "com.bs77.launcher/.MainActivity", "--es", "pin", '"luna|%s|%s/%s|%s"' % (name, m.group(1), m.group(2), th or ""))
         print("Pinned %s under Amazon Luna%s" % (name, "" if th else " without a picture") if "Error" not in out else out)
         return 0
+    if sys.argv[1] == "--blacknut":
+        # python pin_game.py --blacknut "<game id or blacknut.com game address>" "Game name"
+        m = re.search(r"([0-9a-f]{24})", sys.argv[2] if len(sys.argv) > 2 else "")
+        if not m or len(sys.argv) < 4:
+            print('usage: python pin_game.py --blacknut "<24-character game id or blacknut.com game address>" "Game name"')
+            return 1
+        name = " ".join(sys.argv[3:]).replace("|", " ")[:40]
+        th = thumbnail(name)
+        out = adb("shell", "am", "start", "-n", "com.bs77.launcher/.MainActivity", "--es", "pin", '"black|%s|%s|%s"' % (name, m.group(1), th or ""))
+        print("Pinned %s under Blacknut%s" % (name, "" if th else " without a picture") if "Error" not in out else out)
+        return 0
     gid = last_game_id()
     if not gid:
         print("No game page seen in the box log. Open a game's details page in GeForce NOW first.")
