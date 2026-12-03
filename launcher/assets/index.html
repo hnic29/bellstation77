@@ -308,7 +308,8 @@ const B=window.BS77||{apps:()=>"[]",launch:()=>false,store:()=>false,settings:()
 
 /* The only apps this home screen shows. pk = known package ids, rx = fallback match on the app's own name. */
 /* pinned games: a game opens inside its cloud app by link (GeForce NOW only so far) */
-const DEEP={gfn:id=>"nvidia://deeplink?action=play-game&game-id="+encodeURIComponent(id)};
+const DEEP={gfn:id=>"nvidia://deeplink?action=play-game&game-id="+encodeURIComponent(id),luna:id=>"https://luna.amazon.com/game/"+id+"?autoplay=true"},
+  GID={gfn:/^[0-9a-f-]{36}$/i,luna:/^[a-z0-9-]{1,80}\/B0[A-Z0-9]{8}$/};
 let gi=-1;
 function gKey(){return "bs77games"+PEOPLE[CFG.user].id;}
 function allGames(){try{return JSON.parse(localStorage.getItem(gKey())||"{}")||{};}catch(e){return {};}}
@@ -326,7 +327,7 @@ function paintGames(){const s=SERVICES[fc],l=shownGames(s),el=$("#hGames");
 function playGame(){const s=SERVICES[fc],l=shownGames(s),g=l[gi];if(!g)return;sfx.ok();setLastGame(s,g.g);
   if(!B.launchGame||!B.launchGame(s.pkg,DEEP[s.id](g.g)))toast(g.n+" could not be opened");else toast("Opening "+g.n+"\u2026");paintGames();}
 window.onPinGame=str=>{const p=String(str).split("|"),s=SERVICES.find(x=>x.id===p[0]);
-  if(!s||!DEEP[s.id]||!p[1]||!/^[0-9a-f-]{36}$/i.test(p[2]||"")){toast("Could not pin that game");return;}
+  if(!s||!DEEP[s.id]||!p[1]||!GID[s.id].test(p[2]||"")){toast("Could not pin that game");return;}
   const o=allGames(),l=Array.isArray(o[s.id])?o[s.id]:[];const k=l.findIndex(x=>x.g===p[2]);
   const th=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]{20,60000}$/.test(p[3]||"")?p[3]:"";
   if(k>=0){l[k].n=p[1].slice(0,40);if(th)l[k].t=th;}else l.push(th?{n:p[1].slice(0,40),g:p[2],t:th}:{n:p[1].slice(0,40),g:p[2]});

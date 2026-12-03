@@ -47,6 +47,17 @@ def main():
     if len(sys.argv) < 2:
         print(__doc__)
         return 1
+    if sys.argv[1] == "--luna":
+        # python pin_game.py --luna "https://luna.amazon.com/game/<slug>/<ASIN>" "Game name"
+        m = re.match(r"https://luna\.amazon\.com/game/([a-z0-9-]+)/(B0[A-Z0-9]{8})", sys.argv[2] if len(sys.argv) > 2 else "")
+        if not m or len(sys.argv) < 4:
+            print('usage: python pin_game.py --luna "https://luna.amazon.com/game/<slug>/<ASIN>" "Game name"')
+            return 1
+        name = " ".join(sys.argv[3:]).replace("|", " ")[:40]
+        th = thumbnail(name)
+        out = adb("shell", "am", "start", "-n", "com.bs77.launcher/.MainActivity", "--es", "pin", '"luna|%s|%s/%s|%s"' % (name, m.group(1), m.group(2), th or ""))
+        print("Pinned %s under Amazon Luna%s" % (name, "" if th else " without a picture") if "Error" not in out else out)
+        return 0
     gid = last_game_id()
     if not gid:
         print("No game page seen in the box log. Open a game's details page in GeForce NOW first.")
