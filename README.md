@@ -4,85 +4,42 @@ Work done on the onn 4K Streaming Box (Android 14, 32-bit) that was at 10.1.77.2
 
 ## What is in this folder
 
-- `launcher/` – source of the BS77 home screen app (`com.bs77.launcher`). Build with `bash build.sh` (see the guide below); the signed app lands in `launcher/build/bs77-launcher.apk`.
+- `setup.py` / `setup.bat` – one-step installer (see Quick start).
+- `launcher/` – source of the BS77 home screen app (`com.bs77.launcher`). `launcher/build.py` builds it; the signed app lands in `launcher/build/bs77-launcher.apk`.
 - `launcher/signing/` – the signing key and its password. Keep private. Updates to the launcher must be signed with this key.
-- `tools/tv.py` – helper for driving the box over ADB. The box address is the `DEV` line at the top; change it if the box gets a new address.
+- `tools/tv.py` – helper for driving the box over ADB. The box address is saved in `box.json` by setup (or set `BS77_BOX`).
 - `tools/install2.py` – installs apps through the box's own Play Store.
 - `tools/debloat.py` – switches off the bundled streaming apps and makes BS77 the home screen.
 - `tools/restore.py` – undoes everything `debloat.py` did. `--remove` also uninstalls the launcher.
 - `backup/` – package lists taken before any change.
 
-## Build and install guide
+## Quick start
 
-### What you need
+1. Install **Python 3** (python.org, tick "Add python.exe to PATH" on Windows) and **Java** (a JDK 11 or newer, from adoptium.net).
+2. On the box, switch on debugging: Settings > System > Developer options > USB debugging (and Wireless/Network debugging). Developer options appears after tapping Settings > System > About > Android TV OS build seven times. Note the box's IP address (About > Status).
+3. Run the setup:
+   - **Windows:** double-click `setup.bat`
+   - **Mac / Linux:** `python3 setup.py`
 
-- Windows with **Git Bash** (the build script is a bash script; PowerShell's `bash` is WSL and will not work).
-- **Android SDK** with platform-tools, build-tools 34.0.0 and platform android-34. Default location is `%LOCALAPPDATA%\Android\Sdk`; set `ANDROID_HOME` if yours is elsewhere.
-- **JDK 11 or newer** (`javac`, `java`, `keytool` on the PATH) and **Python 3** (for the build script and `tools/`).
-- An Android TV / Google TV box with **ADB over the network** switched on (Settings > System > Developer options, after tapping Build number seven times in About). Note its IP address.
+The script downloads the Android build tools it needs (about 130 MB, once, into `.sdk/`), builds and signs the launcher, connects to the box (accept the "Allow USB debugging" prompt on the TV), installs the app, grants its permissions, and offers to make BS77 the home screen. It runs in a few minutes and can be run again at any time to update. `python setup.py --box 192.168.1.50 --yes` skips the questions.
 
-### 1. Build
+Then install your cloud gaming apps on the box from its Play Store. The tile for each app lights up as soon as it is installed. Optional shortcut for the Play Store apps: `python tools/install2.py com.nvidia.geforcenow com.valvesoftware.steamlink com.blacknut.app com.blade.shadowcloudgaming eu.hetko.xbplayer`. Amazon Luna and Boosteroid are not offered to this box by the Play Store; install their APKs yourself with `adb install` (`adb install-multiple` for split APKs).
 
-```
-cd launcher
-bash build.sh
-```
+**Keep `launcher/signing/`** (created by the first build; never uploaded). An update only installs over an existing copy if it is signed with the same key. If you lose it, setup offers to remove the old copy first (its saved settings go with it).
 
-The signed app is written to `launcher/build/bs77-launcher.apk`. The first build creates a signing key in `launcher/signing/` (it is not in the repository). Keep that folder: an update only installs over an existing copy if it is signed with the same key. If you lose it, uninstall the launcher from the box first, then install the new build.
+### Manual steps (if you prefer)
 
-### 2. Connect to the box
-
-```
-adb connect <box-address>:5555
-```
-
-Accept the "Allow USB debugging" prompt on the TV the first time. Set `DEV` at the top of `tools/tv.py` to the same address if you use the helper scripts.
-
-### 3. Install the launcher
-
-```
-adb -s <box-address>:5555 install -r launcher/build/bs77-launcher.apk
-```
-
-`-r` updates in place and keeps the launcher's settings.
-
-### 4. Make BS77 the home screen
-
-```
-python tools/debloat.py
-```
-
-This switches off the bundled streaming apps and the Google TV home so BS77 becomes the home screen. Nothing is deleted, and `python tools/restore.py` undoes it. If you only want to try the launcher first, skip this step and open it from the apps row; press Home and choose BS77 when Android asks.
-
-### 5. Install the cloud gaming apps
-
-Apps on the Play Store can be installed through the box's own store:
-
-```
-python tools/install2.py com.nvidia.geforcenow com.valvesoftware.steamlink com.blacknut.app com.blade.shadowcloudgaming eu.hetko.xbplayer
-```
-
-Amazon Luna and Boosteroid are not offered to this box by the Play Store; install their APKs yourself with `adb install` (`adb install-multiple` for split APKs). The launcher shows a tile as installed as soon as its app is present.
-
-### 6. Optional: automatic cache clearing
-
-Grant the launcher one permission over ADB, once:
-
-```
-adb -s <box-address>:5555 shell pm grant com.bs77.launcher android.permission.WRITE_SECURE_SETTINGS
-```
-
-Then switch on Settings > Automatic cache clearing on the box. Without the grant, that row opens Android's Accessibility page and you enable "BS77 cache cleaner" there instead.
-
-### Updating later
-
-Rebuild with `bash build.sh` and run the install command from step 3 again. Do not use `am force-stop` on the launcher while testing: it switches the cache cleaner off.
+- Build only: `python launcher/build.py` (writes `launcher/build/bs77-launcher.apk`).
+- Install: `adb connect <box-address>:5555`, then `adb install -r launcher/build/bs77-launcher.apk`.
+- Permissions (cache cleaning and Blacknut history): `adb shell pm grant com.bs77.launcher android.permission.WRITE_SECURE_SETTINGS` and `... android.permission.READ_LOGS`; then switch on Settings > Automatic cache clearing on the box.
+- Home screen: `python tools/debloat.py` (undo with `python tools/restore.py`).
 
 ### Troubleshooting
 
-- **`adb: device offline` or unauthorized:** reconnect (`adb disconnect`, then `adb connect`) and accept the prompt on the TV.
-- **Install fails with a signature mismatch:** the build was signed with a different key than the installed copy. Uninstall (`adb shell pm uninstall com.bs77.launcher`) and install again.
+- **Cannot connect:** the box and this computer must be on the same network, and debugging must be on. Re-run setup and accept the prompt on the TV.
+- **Install fails with a signature mismatch:** the build was signed with a different key than the installed copy. Setup offers to uninstall and reinstall.
 - **Screenshots from `tools/tv.py shot` are black:** the box is asleep; send `adb shell input keyevent KEYCODE_WAKEUP` first.
+- **Updating later:** run `setup.py` again. Do not use `am force-stop` on the launcher while testing: it switches the cache cleaner off.
 
 ## State of the box (3 December 2026)
 
@@ -126,7 +83,7 @@ The box's GPU is weak. The background art settles once (no endless animation), g
 
 ## Putting it back
 
-With the box reachable over ADB (set `DEV` in `tools/tv.py` if its address changed):
+With the box reachable over ADB (re-run `setup.py` or edit `box.json` if its address changed):
 
 ```
 python tools/restore.py

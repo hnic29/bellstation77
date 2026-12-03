@@ -1,8 +1,11 @@
-launcher/signing/
-launcher/build/
 *.apk
 *.idsig
 *.jks
+.sdk/
+__pycache__/
+box.json
 keystore.properties
+launcher/build/
+launcher/signing/
 tools/*.png
 tools/__pycache__/

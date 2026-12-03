@@ -3,8 +3,34 @@ usage: python tv.py ui | tap "<text>" | key <KEYCODE...> | sh <command> | shot <
 """
 import os, re, subprocess, sys, time
 
-ADB = os.path.join(os.environ["LOCALAPPDATA"], "Android", "Sdk", "platform-tools", "adb.exe")
-DEV = "10.1.77.218:5555"
+import json, shutil
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CONFIG = os.path.join(ROOT, "box.json")  # written by setup.py: {"box": "<address>:5555"}
+
+
+def _find_adb():
+    exe = "adb.exe" if os.name == "nt" else "adb"
+    homes = [os.environ.get("ANDROID_HOME"), os.environ.get("ANDROID_SDK_ROOT"), os.path.join(ROOT, ".sdk"),
+             os.path.join(os.environ.get("LOCALAPPDATA", ""), "Android", "Sdk"),
+             os.path.expanduser("~/Library/Android/sdk"), os.path.expanduser("~/Android/Sdk")]
+    for h in homes:
+        if h and os.path.isfile(os.path.join(h, "platform-tools", exe)):
+            return os.path.join(h, "platform-tools", exe)
+    return shutil.which("adb") or exe
+
+
+def _box():
+    if os.environ.get("BS77_BOX"):
+        return os.environ["BS77_BOX"]
+    try:
+        return json.load(open(CONFIG))["box"]
+    except Exception:
+        raise SystemExit("No box address saved yet. Run setup.py first (it asks for the box's address).")
+
+
+ADB = _find_adb()
+DEV = _box()
 
 
 def adb(*a, binary=False):
