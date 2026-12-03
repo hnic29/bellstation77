@@ -23,7 +23,8 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;color:var(--fg)
 #art::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(4,6,10,.9) 0%,rgba(4,6,10,.55) 38%,rgba(4,6,10,.08) 70%),linear-gradient(0deg,rgba(4,6,10,.96) 0%,rgba(4,6,10,.55) 30%,rgba(4,6,10,0) 56%),linear-gradient(180deg,rgba(4,6,10,.55) 0%,rgba(4,6,10,0) 18%)}
 .bigclock{position:absolute;right:52px;top:92px;text-align:right;font-family:var(--display);font-weight:600;font-size:212px;line-height:.9;color:rgba(255,255,255,.3);-webkit-text-stroke:1.5px rgba(255,255,255,.62);text-shadow:0 0 18px rgba(120,190,255,.3);font-variant-numeric:tabular-nums;transition:opacity .3s,transform .45s cubic-bezier(.2,.7,.2,1);white-space:nowrap}
 .bigclock i{font-style:normal}
-.bigclock small{display:block;font-family:var(--display);font-weight:600;font-size:15px;line-height:1;letter-spacing:.34em;-webkit-text-stroke:0;color:rgba(255,255,255,.8);text-shadow:0 1px 8px rgba(0,0,0,.6);margin:0 6px 16px 0}
+.bigclock small{display:block;font-family:var(--display);font-weight:600;font-size:15px;line-height:1;letter-spacing:.34em;-webkit-text-stroke:0;margin:0 6px 16px 0;visibility:hidden}
+#bigdate{position:absolute;right:52px;top:88px;z-index:5;padding:10px 22px 10px 26px;border-radius:999px;background:rgba(10,14,22,.62);border:1px solid var(--line);font-family:var(--display);font-weight:700;font-size:18px;line-height:1;letter-spacing:.22em;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.8);white-space:nowrap}
 .bigclock sub{font-size:40px;vertical-align:baseline;margin-left:10px;-webkit-text-stroke:0;color:rgba(255,255,255,.7);letter-spacing:.06em}
 .bigclock.ghost{color:rgba(255,255,255,.17);-webkit-text-stroke:1.5px rgba(255,255,255,.58);text-shadow:0 2px 8px rgba(0,0,0,.45);opacity:0}
 .bigclock.ghost small{visibility:hidden}
@@ -220,7 +221,7 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;color:var(--fg)
     <img data-k="wildreach" src="img/wildreach.jpg" alt="">
     <img data-k="shadow" src="img/shadow.jpg" alt="">
     <div class="tint" id="tint"></div>
-    <div class="bigclock" id="bigclock"><small id="bigdate"></small><span id="bigtime"></span><sub id="bigap"></sub></div>
+    <div class="bigclock" id="bigclock"><small>.</small><span id="bigtime"></span><sub id="bigap"></sub></div>
     <img data-k="ember" src="img/ember-fg.webp" alt="">
     <img data-k="tide" src="img/tide-fg.webp" alt="">
     <img data-k="meridian" src="img/meridian-fg.webp" alt="">
@@ -230,6 +231,7 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;color:var(--fg)
   </div>
 
   <section class="scene" id="s-home">
+    <div id="bigdate"></div>
     <div id="hero">
       <div class="by"><span id="hIco"></span><span id="hBy"></span><span class="lastb" id="hLast">LAST PLAYED</span></div>
       <h1 id="hName"></h1>
