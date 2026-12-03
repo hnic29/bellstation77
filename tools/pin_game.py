@@ -34,7 +34,7 @@ def thumbnail(name):
         if not hit:
             return None
         img = Image.open(io.BytesIO(urllib.request.urlopen("https://cdn.akamai.steamstatic.com/steam/apps/%d/header.jpg" % hit["id"], timeout=20).read())).convert("RGB")
-        img = img.resize((236, 128))
+        img = img.resize((320, 174))
         buf = io.BytesIO()
         img.save(buf, "JPEG", quality=62)
         return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
