@@ -318,7 +318,7 @@ function saveGames(o){try{localStorage.setItem(gKey(),JSON.stringify(o));}catch(
 function lgKey(){return "bs77lg"+PEOPLE[CFG.user].id;}
 function lastGame(s){try{return (JSON.parse(localStorage.getItem(lgKey())||"{}")||{})[s.id]||"";}catch(e){return "";}}
 function setLastGame(s,g){try{const o=JSON.parse(localStorage.getItem(lgKey())||"{}")||{};o[s.id]=g;localStorage.setItem(lgKey(),JSON.stringify(o));}catch(e){}}
-function shownGames(s){return(!s.sys&&s.pkg&&DEEP[s.id])?gamesOf(s):[];}
+function shownGames(s){if(s.sys||!s.pkg||!DEEP[s.id])return[];const l=gamesOf(s).slice(),lg=lastGame(s),k=l.findIndex(x=>x.g===lg);if(k>0)l.unshift(l.splice(k,1)[0]);return l;}
 function paintGames(){const s=SERVICES[fc],l=shownGames(s),el=$("#hGames");
   if(!l.length){el.style.display="none";gi=-1;return;}
   if(gi>=l.length)gi=l.length-1;const lg=lastGame(s);
@@ -331,7 +331,7 @@ window.onPinGame=str=>{const p=String(str).split("|"),s=SERVICES.find(x=>x.id===
   const o=allGames(),l=Array.isArray(o[s.id])?o[s.id]:[];const k=l.findIndex(x=>x.g===p[2]);
   const th=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]{20,60000}$/.test(p[3]||"")?p[3]:"";
   if(k>=0){l[k].n=p[1].slice(0,40);if(th)l[k].t=th;}else l.push(th?{n:p[1].slice(0,40),g:p[2],t:th}:{n:p[1].slice(0,40),g:p[2]});
-  o[s.id]=l;saveGames(o);toast("Pinned "+p[1]+" under "+s.name);paint();};
+  o[s.id]=l;saveGames(o);setLastGame(s,p[2]);gi=-1;toast("Pinned "+p[1]+" under "+s.name);paint();};
 const SERVICES=[
   {id:"gfn",name:"GeForce NOW",logo:"gfn.svg",lh:92,by:"NVIDIA",h:"#76b900",blurb:"Play your own PC game library from NVIDIA's cloud.",pk:["com.nvidia.geforcenow"],rx:/geforce/i,art:"ember",store:"com.nvidia.geforcenow"},
   {id:"xcloud",name:"Xbox",logo:"xbox.svg",lh:104,by:"Xbox cloud gaming and remote play",h:"#2fb52f",blurb:"Stream Game Pass games or your own Xbox console.",pk:["eu.hetko.xbplayer"],rx:/xbplayer/i,art:"meridian",store:"eu.hetko.xbplayer"},
@@ -757,10 +757,11 @@ function lockIfPin(){const q=PEOPLE[CFG.user];if(q&&q.p){needUser=1;profBack="ho
 window.onBoxWake=()=>{if(scene==="boot"||needUser)return;const q=PEOPLE[CFG.user],lock=!!(q&&q.p);if(!CFG.wake&&!lock)return;closeCtx();if(!CFG.wake){lockIfPin();return;}wake();if(CFG.boot==="off"){lockIfPin();return;}playBoot(lockIfPin);};
 function switchPlayer(){closeCtx();run++;bootT0=-1;bootDone=null;sfx.ok();openProfiles("home");}
 window.onBoxProfile=()=>{if(needUser||scene==="boot")return;switchPlayer();};
-window.onBoxHome=()=>{if(needUser&&(scene==="prof"||scene==="kb"||scene==="pin"))return;const now=Date.now();homeTaps.push(now);while(homeTaps.length&&now-homeTaps[0]>1600)homeTaps.shift();
+window.onBoxHome=(app)=>{if(needUser&&(scene==="prof"||scene==="kb"||scene==="pin"))return;const now=Date.now();homeTaps.push(now);while(homeTaps.length&&now-homeTaps[0]>1600)homeTaps.shift();
   if(homeTaps.length>=3){homeTaps.length=0;switchPlayer();return;}
   if(scene==="boot"){skipBoot();return;}
-  closeCtx();if(mvMode)endMove();if(scene!=="home"){run++;bootT0=-1;bootDone=null;goHome();}else{const i=SERVICES.findIndex(s=>!s.sys&&s.pkg&&s.id===lastId());fc=i>=0?i:0;paint();}};
+  closeCtx();if(mvMode)endMove();if(scene!=="home"){run++;bootT0=-1;bootDone=null;goHome();}else{const i=SERVICES.findIndex(s=>!s.sys&&s.pkg&&s.id===lastId());fc=i>=0?i:0;paint();}
+  const rs=app&&SERVICES.find(s=>s.pkg===app);if(rs&&homeTaps.length<2&&!needUser)setTimeout(()=>openList("Leave "+rs.name+"?",[{l:"Back to "+rs.name,f:()=>{B.launch(app);}},{l:"Go home",f:()=>{}}]),120);};
 window.onBoxBack=()=>{if(mvMode){endMove();return;}if(scene==="boot")skipBoot();else if(scene==="set"){sfx.back();goHome();}else if(scene==="prof"){if(pa>=0&&profBack!=="set"){pa=-1;paintPeople();}else if(!needUser)profBackOut();}else if(cOpen){closeCtx();}else if(scene==="kb"||scene==="pin"){openProfiles(profBack);}};
 
 /* ---------- start ---------- */

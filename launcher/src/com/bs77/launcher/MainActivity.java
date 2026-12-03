@@ -138,9 +138,15 @@ public class MainActivity extends Activity {
         if (web != null) web.evaluateJavascript(code, null);
     }
 
+    /** The cloud app the launcher last opened and that may still be in front; null once home. */
+    private String running;
+    private boolean homePress;
+
     @Override
     protected void onResume() {
         super.onResume();
+        if (!homePress) running = null; // came back by Back or an app exit, not by the Home button
+        homePress = false;
         front = this;
         hideBars();
         web.onResume();
@@ -170,7 +176,10 @@ public class MainActivity extends Activity {
             js("window.onPinGame&&onPinGame(" + JSONObject.quote(pin) + ")");
             return;
         }
-        js("window.onBoxHome&&onBoxHome()");
+        String app = running == null ? "" : running;
+        running = null;
+        homePress = true;
+        js("window.onBoxHome&&onBoxHome(" + JSONObject.quote(app) + ")");
     }
 
     /** Opens the tile menu from a held OK/A only. */
@@ -276,8 +285,10 @@ public class MainActivity extends Activity {
                 if (i == null) return false;
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 final Intent go = i;
+                final String started = pkg;
                 runOnUiThread(new Runnable() {
                     public void run() {
+                        running = started;
                         try { startActivity(go); } catch (Exception e) { /* ignore */ }
                     }
                 });
@@ -301,6 +312,7 @@ public class MainActivity extends Activity {
                 final Intent go = new Intent(Intent.ACTION_VIEW, Uri.parse(uri)).setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 web.postDelayed(new Runnable() {
                     public void run() {
+                        running = pkg;
                         try { startActivity(go); } catch (Exception e) { /* ignore */ }
                     }
                 }, 600);
