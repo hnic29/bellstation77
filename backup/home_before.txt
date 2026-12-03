@@ -1,0 +1,44 @@
+priority=2 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true
+ActivityInfo:
+  name=com.google.android.apps.tv.launcherx.home.HomeActivity
+  packageName=com.google.android.apps.tv.launcherx
+  labelRes=0x7f1401c5 nonLocalizedLabel=null icon=0x0 banner=0x0
+  enabled=true exported=true directBootAware=false
+  taskAffinity=com.google.android.apps.tv.launcherx targetActivity=null persistableMode=PERSIST_ROOT_ONLY
+  launchMode=LAUNCH_SINGLE_TASK flags=0x14230 privateFlags=0x2 theme=0x7f15021b
+  screenOrientation=-1 configChanges=0x73 softInputMode=0x0
+  lockTaskLaunchMode=LOCK_TASK_LAUNCH_MODE_DEFAULT
+  resizeMode=RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION
+  knownActivityEmbeddingCerts={}
+  ApplicationInfo:
+    name=com.google.android.apps.tv.launcherx.LauncherX_Application
+    packageName=com.google.android.apps.tv.launcherx
+    labelRes=0x7f14045e nonLocalizedLabel=null icon=0x7f100001 banner=0x7f080380
+    className=com.google.android.apps.tv.launcherx.LauncherX_Application
+    processName=com.google.android.apps.tv.launcherx
+    taskAffinity=com.google.android.apps.tv.launcherx
+    uid=10048 flags=0x20c83ec5 privateFlags=0x8c881118 theme=0x7f150358
+    requiresSmallestWidthDp=0 compatibleWidthLimitDp=0 largestWidthLimitDp=0
+    sourceDir=/data/app/~~E6XL0GMIHOygpfNamrjOGA==/com.google.android.apps.tv.launcherx-jUuojtwQxGsGU1t1pL7O8A==/base.apk
+    splitSourceDirs=[/data/app/~~E6XL0GMIHOygpfNamrjOGA==/com.google.android.apps.tv.launcherx-jUuojtwQxGsGU1t1pL7O8A==/split_config.armeabi_v7a.apk, /data/app/~~E6XL0GMIHOygpfNamrjOGA==/com.google.android.apps.tv.launcherx-jUuojtwQxGsGU1t1pL7O8A==/split_config.en.apk, /data/app/~~E6XL0GMIHOygpfNamrjOGA==/com.google.android.apps.tv.launcherx-jUuojtwQxGsGU1t1pL7O8A==/split_config.xhdpi.apk]
+    resourceDirs=[]
+    overlayPaths=[/data/resource-cache/com.android.systemui-neutral-0YOq.frro, /data/resource-cache/com.android.systemui-accent-BBu4.frro, /data/resource-cache/com.android.systemui-dynamic-ITOx.frro]
+    seinfo=default:privapp:targetSdkVersion=36
+    seinfoUser=:complete
+    dataDir=/data/user/0/com.google.android.apps.tv.launcherx
+    deviceProtectedDataDir=/data/user_de/0/com.google.android.apps.tv.launcherx
+    credentialProtectedDataDir=/data/user/0/com.google.android.apps.tv.launcherx
+    sharedLibraryFiles=[/system_ext/framework/com.android.libraries.tv.tvsystem.jar]
+    splitClassLoaderNames=[null, null, null]
+    enabled=true minSdkVersion=32 targetSdkVersion=36 versionCode=844979 targetSandboxVersion=1
+    supportsRtl=true
+    fullBackupContent=true
+    crossProfile=false
+    networkSecurityConfigRes=0x7f180017
+    category=7
+    HiddenApiEnforcementPolicy=2
+    usesNonSdkApi=false
+    allowsPlaybackCapture=true
+    nativeHeapZeroInitialized=0
+    enableOnBackInvokedCallback=false
+    createTimestamp=1489800

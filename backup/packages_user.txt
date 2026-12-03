@@ -1,0 +1,8 @@
+package:com.tubitv
+package:com.google.android.youtube.tvunplugged
+package:com.disney.disneyplus
+package:com.instagram.airwave
+package:com.haystack.android
+package:com.cbs.ott
+package:com.hulu.livingroomplus
+package:com.amazon.amazonvideo.livingroom

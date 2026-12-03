@@ -1,0 +1,384 @@
+package com.bs77.launcher;
+
+import android.app.Activity;
+import android.app.ActivityManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.IntentFilter;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.graphics.Color;
+import android.net.Uri;
+import android.hardware.BatteryState;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.InputDevice;
+import android.provider.Settings;
+import android.view.View;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * BS77 home screen. A full-screen WebView showing the bundled interface.
+ * Every page request is answered from the app's own assets; nothing is loaded from the network.
+ */
+public class MainActivity extends Activity {
+    private static final String HOST = "bs77.local";
+    private WebView web;
+    private boolean slept = false;
+    private final BroadcastReceiver screen = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) slept = true;
+        }
+    };
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        web = new WebView(this);
+        web.setBackgroundColor(Color.BLACK);
+        setContentView(web);
+        hideBars();
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setSupportZoom(false);
+        s.setUseWideViewPort(true);
+        s.setLoadWithOverviewMode(true);
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        web.setVerticalScrollBarEnabled(false);
+        web.setHorizontalScrollBarEnabled(false);
+
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
+                Uri u = req.getUrl();
+                if (HOST.equals(u.getHost())) {
+                    String p = u.getPath();
+                    if (p == null || p.equals("/")) p = "/index.html";
+                    p = p.substring(1);
+                    if (!p.contains("..")) {
+                        try {
+                            InputStream in = getAssets().open(p);
+                            return new WebResourceResponse(mime(p), p.endsWith(".html") || p.endsWith(".js") || p.endsWith(".css") ? "utf-8" : null, in);
+                        } catch (IOException e) {
+                            // fall through to 404
+                        }
+                    }
+                    return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", new HashMap<String, String>(), new ByteArrayInputStream(new byte[0]));
+                }
+                // Anything that is not the bundled interface is refused.
+                return new WebResourceResponse("text/plain", "utf-8", 403, "Blocked", new HashMap<String, String>(), new ByteArrayInputStream(new byte[0]));
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
+                return !HOST.equals(req.getUrl().getHost());
+            }
+        });
+        web.addJavascriptInterface(new Bridge(), "BS77");
+        web.loadUrl("https://" + HOST + "/index.html");
+        web.requestFocus();
+        registerReceiver(screen, new IntentFilter(Intent.ACTION_SCREEN_OFF));
+    }
+
+    @Override
+    protected void onDestroy() {
+        try { unregisterReceiver(screen); } catch (Exception e) { /* ignore */ }
+        super.onDestroy();
+    }
+
+    private static String mime(String p) {
+        if (p.endsWith(".html")) return "text/html";
+        if (p.endsWith(".js")) return "application/javascript";
+        if (p.endsWith(".css")) return "text/css";
+        if (p.endsWith(".jpg")) return "image/jpeg";
+        if (p.endsWith(".png")) return "image/png";
+        if (p.endsWith(".webp")) return "image/webp";
+        if (p.endsWith(".svg")) return "image/svg+xml";
+        if (p.endsWith(".woff2")) return "font/woff2";
+        return "application/octet-stream";
+    }
+
+    private void hideBars() {
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+    }
+
+    private void js(String code) {
+        if (web != null) web.evaluateJavascript(code, null);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        hideBars();
+        web.onResume();
+        web.requestFocus();
+        js("window.onBoxResume&&onBoxResume()");
+        String n = ClearCacheService.takeNote();
+        if (n != null) js("window.toast&&toast(" + JSONObject.quote(n) + ")");
+        if (slept) {
+            slept = false;
+            js("window.onBoxWake&&onBoxWake()");
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        web.onPause();
+        super.onPause();
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        js("window.onBoxHome&&onBoxHome()");
+    }
+
+    /** Opens the tile menu from a held OK/A only. */
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent ev) {
+        int k = ev.getKeyCode();
+        if (ev.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+            if ((k == android.view.KeyEvent.KEYCODE_DPAD_CENTER || k == android.view.KeyEvent.KEYCODE_ENTER
+                    || k == android.view.KeyEvent.KEYCODE_BUTTON_A) && ev.getRepeatCount() == 1) {
+                js("window.onBoxMenu&&onBoxMenu()");
+            }
+        }
+        return super.dispatchKeyEvent(ev);
+    }
+
+    @Override
+    public void onBackPressed() {
+        // Home screen: Back never leaves the launcher.
+        js("window.onBoxBack&&onBoxBack()");
+    }
+
+    private final class Bridge {
+        /** Every app the box can launch, as [{pkg,label}]. */
+        @JavascriptInterface
+        public String apps() {
+            JSONArray out = new JSONArray();
+            try {
+                PackageManager pm = getPackageManager();
+                Set<String> seen = new HashSet<String>();
+                String[] cats = {Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER};
+                for (String c : cats) {
+                    Intent q = new Intent(Intent.ACTION_MAIN).addCategory(c);
+                    List<ResolveInfo> l = pm.queryIntentActivities(q, 0);
+                    for (ResolveInfo r : l) {
+                        String pkg = r.activityInfo.packageName;
+                        if (!seen.add(pkg)) continue;
+                        JSONObject o = new JSONObject();
+                        o.put("pkg", pkg);
+                        o.put("label", String.valueOf(r.loadLabel(pm)));
+                        out.put(o);
+                    }
+                }
+            } catch (Exception e) {
+                // return what we have
+            }
+            return out.toString();
+        }
+
+
+        /** Paired game controllers as [{name,bat}] where bat is a percent, or -1 when the controller does not report it. */
+        @JavascriptInterface
+        public String pads() {
+            JSONArray out = new JSONArray();
+            try {
+                for (int id : InputDevice.getDeviceIds()) {
+                    InputDevice d = InputDevice.getDevice(id);
+                    if (d == null || d.isVirtual()) continue;
+                    // The box's own remote also reports gamepad/joystick sources, so a real
+                    // controller must have the face buttons and an analog stick, and must not
+                    // look like a remote, keypad or built-in input.
+                    String nm = String.valueOf(d.getName()).toLowerCase();
+                    if (nm.contains("remote") || nm.contains("virtual") || nm.contains("search")
+                            || nm.contains("keypad") || nm.contains("cec") || nm.contains("keyboard")) continue;
+                    int src = d.getSources();
+                    boolean pad = (src & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
+                            || (src & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK;
+                    if (!pad) continue;
+                    boolean[] has = d.hasKeys(android.view.KeyEvent.KEYCODE_BUTTON_A, android.view.KeyEvent.KEYCODE_BUTTON_B,
+                            android.view.KeyEvent.KEYCODE_BUTTON_X, android.view.KeyEvent.KEYCODE_BUTTON_Y);
+                    boolean faces = true;
+                    for (boolean h : has) faces &= h;
+                    if (!faces || d.getMotionRange(android.view.MotionEvent.AXIS_X) == null) continue;
+                    JSONObject o = new JSONObject();
+                    o.put("name", d.getName());
+                    o.put("bat", -1);
+                    if (Build.VERSION.SDK_INT >= 31) {
+                        BatteryState bs = d.getBatteryState();
+                        if (bs != null && bs.isPresent()) {
+                            float c = bs.getCapacity();
+                            if (!Float.isNaN(c)) o.put("bat", Math.round(c * 100));
+                        }
+                    }
+                    out.put(o);
+                }
+            } catch (Exception e) {
+                // return what we have
+            }
+            return out.toString();
+        }
+
+        @JavascriptInterface
+        public boolean launch(String pkg) {
+            try {
+                PackageManager pm = getPackageManager();
+                Intent i = pm.getLeanbackLaunchIntentForPackage(pkg);
+                if (i == null) i = pm.getLaunchIntentForPackage(pkg);
+                if (i == null) return false;
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                final Intent go = i;
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        try { startActivity(go); } catch (Exception e) { /* ignore */ }
+                    }
+                });
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        /** Opens the Play Store on an app page (id) or a search (query). */
+        @JavascriptInterface
+        public boolean store(String id, String query) {
+            try {
+                Uri u = (id != null && id.matches("[A-Za-z0-9_.]+"))
+                        ? Uri.parse("market://details?id=" + id)
+                        : Uri.parse("market://search?q=" + Uri.encode(query == null ? "" : query));
+                final Intent i = new Intent(Intent.ACTION_VIEW, u).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        try { startActivity(i); } catch (Exception e) { /* ignore */ }
+                    }
+                });
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        /** Ends the app's background processes (the same as closing it). */
+        @JavascriptInterface
+        public boolean kill(String pkg) {
+            try {
+                if (pkg == null || !pkg.matches("[A-Za-z0-9_.]+") || pkg.equals(getPackageName())) return false;
+                ((ActivityManager) getSystemService(Context.ACTIVITY_SERVICE)).killBackgroundProcesses(pkg);
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        /** Opens the system App info page, where Clear cache and Force stop live. */
+        @JavascriptInterface
+        public boolean appInfo(final String pkg) {
+            if (pkg == null || !pkg.matches("[A-Za-z0-9_.]+")) return false;
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    } catch (Exception e) { /* ignore */ }
+                }
+            });
+            return true;
+        }
+
+        /** Closes every listed app and, when the cache cleaner is on, clears their caches behind a cover screen. 1 = clearing, 0 = only closed. */
+        @JavascriptInterface
+        public int cleanAll(String csv) {
+            java.util.ArrayList<String> l = new java.util.ArrayList<String>();
+            if (csv != null) for (String p : csv.split(",")) {
+                if (p.matches("[A-Za-z0-9_.]+") && !p.equals(getPackageName()) && !l.contains(p)) l.add(p);
+            }
+            for (String p : l) kill(p);
+            return ClearCacheService.running && ClearCacheService.arm(l) ? 1 : 0;
+        }
+
+        /** 1 if the cache is being cleared automatically, 0 if the person has to press Clear cache themselves. */
+        @JavascriptInterface
+        public int clearCache(String pkg) {
+            if (pkg == null || !pkg.matches("[A-Za-z0-9_.]+")) return 0;
+            boolean auto = ClearCacheService.running && ClearCacheService.arm(pkg);
+            appInfo(pkg);
+            return auto ? 1 : 0;
+        }
+
+        @JavascriptInterface
+        public boolean a11y() {
+            return ClearCacheService.running;
+        }
+
+        @JavascriptInterface
+        public int a11ySettings() {
+            try {
+                String me = getPackageName() + "/" + ClearCacheService.class.getName();
+                String cur = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+                if (cur == null) cur = "";
+                boolean has = false;
+                StringBuilder rest = new StringBuilder();
+                for (String s : cur.split(":")) {
+                    if (s.isEmpty()) continue;
+                    if (s.equals(me)) { has = true; continue; }
+                    if (rest.length() > 0) rest.append(':');
+                    rest.append(s);
+                }
+                boolean turnOn = !(has && ClearCacheService.running);
+                String next = rest.toString();
+                if (turnOn) next = next.isEmpty() ? me : next + ":" + me;
+                Settings.Secure.putString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, next);
+                if (turnOn) Settings.Secure.putString(getContentResolver(), Settings.Secure.ACCESSIBILITY_ENABLED, "1");
+                return turnOn ? 1 : 0;
+            } catch (SecurityException e) { /* permission not granted: fall back */ }
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    } catch (Exception e) { /* ignore */ }
+                }
+            });
+            return -1;
+        }
+
+        @JavascriptInterface
+        public void settings() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    } catch (Exception e) { /* ignore */ }
+                }
+            });
+        }
+    }
+}

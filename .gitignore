@@ -1,0 +1,8 @@
+launcher/signing/
+launcher/build/
+*.apk
+*.idsig
+*.jks
+keystore.properties
+tools/*.png
+tools/__pycache__/

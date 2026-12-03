@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_desc">Lets the BS77 home screen press Clear cache on an app\'s storage page when you ask it to. It only looks at the Android settings app, and only for a few seconds after you choose Clear cache.</string>
+</resources>
