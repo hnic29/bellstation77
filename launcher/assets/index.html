@@ -178,10 +178,14 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;color:var(--fg)
 .pill{display:inline-flex;align-items:center;gap:8px;padding:5px 11px;border-radius:6px;background:rgba(75,227,160,.12);border:1px solid rgba(75,227,160,.4);color:var(--good);font-family:var(--display);font-weight:600;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
 .pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
 .pill.need{background:rgba(255,180,84,.12);border-color:rgba(255,180,84,.45);color:var(--warn)}
-#hGames{margin:20px 0 0 22px;vertical-align:top;height:48px;display:none;align-items:center;gap:10px;max-width:520px;overflow:visible;white-space:nowrap}
+#hGames{margin:14px 0 0 22px;vertical-align:top;height:64px;display:none;align-items:center;gap:10px;max-width:520px;overflow:visible;white-space:nowrap}
 #hGames .gl{font-family:var(--display);font-weight:600;font-size:11px;letter-spacing:.16em;color:#9fb2cf}
 #hGames .gm{height:38px;padding:0 18px;border-radius:10px;background:rgba(14,19,28,.82);border:1.5px solid var(--line);display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:#d6e2f5}
 #hGames .gm i{font-style:normal;font-size:9px;letter-spacing:.14em;color:var(--good);font-family:var(--display)}
+#hGames .gm.th{width:118px;height:64px;padding:0;position:relative;overflow:hidden;background-size:cover;background-position:center;align-items:flex-end}
+#hGames .gm.th b{display:block;width:100%;padding:14px 8px 5px;font-size:12px;font-weight:700;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.85));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hGames .gm.th i{position:absolute;left:6px;top:5px;padding:2px 6px;border-radius:5px;background:rgba(5,7,12,.78);color:#4be08f}
+#hGames .gm.th.focus{border-color:#fff;box-shadow:0 0 0 3px #fff,0 8px 22px rgba(0,0,0,.6);background-color:#fff;transform:scale(1.06)}
 #hGames .gm.focus{background:#fff;color:#05070c;border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.25)}
 #hGames .gm.focus i{color:#0a7a3b}
 .cta{margin-top:20px;display:inline-flex;align-items:center;gap:12px;height:48px;padding:0 24px 0 14px;border-radius:12px;background:#fff;color:#05070c;font-family:var(--display);font-weight:700;font-size:17px;letter-spacing:.14em;text-transform:uppercase;box-shadow:0 0 0 3px rgba(255,255,255,.18)}
@@ -318,13 +322,14 @@ function paintGames(){const s=SERVICES[fc],l=shownGames(s),el=$("#hGames");
   if(!l.length){el.style.display="none";gi=-1;return;}
   if(gi>=l.length)gi=l.length-1;const lg=lastGame(s);
   el.style.display="inline-flex";
-  el.innerHTML='<span class="gl">'+(gi<0?"GAMES \u25BE":"GAMES")+'</span>'+l.map((g,i)=>'<span class="gm'+(i===gi?" focus":"")+'">'+esc(g.n)+(g.g===lg?" <i>LAST</i>":"")+"</span>").join("");}
+  el.innerHTML='<span class="gl">'+(gi<0?"GAMES \u25BE":"GAMES")+'</span>'+l.map((g,i)=>g.t?'<span class="gm th'+(i===gi?" focus":"")+'" style="background-image:url('+g.t+')">'+(g.g===lg?"<i>LAST</i>":"")+"<b>"+esc(g.n)+"</b></span>":'<span class="gm'+(i===gi?" focus":"")+'">'+esc(g.n)+(g.g===lg?" <i>LAST</i>":"")+"</span>").join("");}
 function playGame(){const s=SERVICES[fc],l=shownGames(s),g=l[gi];if(!g)return;sfx.ok();setLastGame(s,g.g);
   if(!B.launchGame||!B.launchGame(s.pkg,DEEP[s.id](g.g)))toast(g.n+" could not be opened");else toast("Opening "+g.n+"\u2026");paintGames();}
 window.onPinGame=str=>{const p=String(str).split("|"),s=SERVICES.find(x=>x.id===p[0]);
   if(!s||!DEEP[s.id]||!p[1]||!/^[0-9a-f-]{36}$/i.test(p[2]||"")){toast("Could not pin that game");return;}
   const o=allGames(),l=Array.isArray(o[s.id])?o[s.id]:[];const k=l.findIndex(x=>x.g===p[2]);
-  if(k>=0)l[k].n=p[1].slice(0,40);else l.push({n:p[1].slice(0,40),g:p[2]});
+  const th=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]{20,60000}$/.test(p[3]||"")?p[3]:"";
+  if(k>=0){l[k].n=p[1].slice(0,40);if(th)l[k].t=th;}else l.push(th?{n:p[1].slice(0,40),g:p[2],t:th}:{n:p[1].slice(0,40),g:p[2]});
   o[s.id]=l;saveGames(o);toast("Pinned "+p[1]+" under "+s.name);paint();};
 const SERVICES=[
   {id:"gfn",name:"GeForce NOW",logo:"gfn.svg",lh:92,by:"NVIDIA",h:"#76b900",blurb:"Play your own PC game library from NVIDIA's cloud.",pk:["com.nvidia.geforcenow"],rx:/geforce/i,art:"ember",store:"com.nvidia.geforcenow"},

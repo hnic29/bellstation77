@@ -6,7 +6,7 @@
    for the player who is signed in. Pinned games show under the tile: press Down to pick one.
    To see which game the box last looked at without pinning: python pin_game.py --show
 """
-import re, sys, urllib.parse
+import base64, io, json, re, sys, urllib.parse, urllib.request
 from tv import adb
 
 ID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
@@ -23,6 +23,26 @@ def last_game_id():
     return found
 
 
+def thumbnail(name):
+    """A small box-art picture for the game, from Steam's public store (needs Pillow). None if not found."""
+    try:
+        from PIL import Image
+        q = urllib.parse.quote(name)
+        d = json.load(urllib.request.urlopen("https://store.steampowered.com/api/storesearch/?term=%s&cc=us&l=en" % q, timeout=20))
+        items = d.get("items") or []
+        hit = next((i for i in items if i["name"].lower() == name.lower()), items[0] if items else None)
+        if not hit:
+            return None
+        img = Image.open(io.BytesIO(urllib.request.urlopen("https://cdn.akamai.steamstatic.com/steam/apps/%d/header.jpg" % hit["id"], timeout=20).read())).convert("RGB")
+        img = img.resize((236, 128))
+        buf = io.BytesIO()
+        img.save(buf, "JPEG", quality=62)
+        return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+    except Exception as e:
+        print("No thumbnail (%s)" % e)
+        return None
+
+
 def main():
     if len(sys.argv) < 2:
         print(__doc__)
@@ -35,8 +55,9 @@ def main():
         print(gid)
         return 0
     name = " ".join(sys.argv[1:]).replace("|", " ")[:40]
-    out = adb("shell", "am", "start", "-n", "com.bs77.launcher/.MainActivity", "--es", "pin", '"gfn|%s|%s"' % (name, gid))
-    print("Pinned %s (%s)" % (name, gid) if "Error" not in out else out)
+    th = thumbnail(name)
+    out = adb("shell", "am", "start", "-n", "com.bs77.launcher/.MainActivity", "--es", "pin", '"gfn|%s|%s|%s"' % (name, gid, th or ""))
+    print("Pinned %s (%s)%s" % (name, gid, "" if th else " without a picture") if "Error" not in out else out)
     return 0
 
 
