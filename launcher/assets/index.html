@@ -335,7 +335,7 @@ function recAll(){try{return JSON.parse(localStorage.getItem(recKey())||"{}")||{
 function metaAll(){try{return JSON.parse(localStorage.getItem("bs77meta")||"{}")||{};}catch(e){return {};}}
 /* Blacknut writes each game id it starts to the box log; keep the latest per player */
 let recBusy=0;
-function syncRecent(){try{if(!B.requestRecent||!PEOPLE[CFG.user]||recBusy)return;recBusy=1;setTimeout(()=>{recBusy=0;},6000);B.requestRecent();}catch(e){}}
+function syncRecent(){try{if(!CFG.logs||!B.requestRecent||!PEOPLE[CFG.user]||recBusy)return;recBusy=1;setTimeout(()=>{recBusy=0;},6000);B.requestRecent();}catch(e){}}
 window.onRecent=s=>{try{recBusy=0;if(!PEOPLE[CFG.user])return;const a=JSON.parse(s||"[]");if(!a.length)return;const r=recAll(),x=r.black||{t:0,ids:[]};let ch=0;
   a.forEach(e=>{if(e[0]>x.t&&GID.black.test(e[1])){x.ids=[e[1]].concat(x.ids.filter(i=>i!==e[1])).slice(0,6);x.t=e[0];ch=1;}});
   if(ch){r.black=x;localStorage.setItem(recKey(),JSON.stringify(r));if(scene==="home")paint();}}catch(e){}};
@@ -519,7 +519,7 @@ function av(p){return p.a==null?p.id%AVATARS.length:p.a;}
 function avSvg(i){return '<svg viewBox="0 0 100 100" aria-hidden="true">'+AVATARS[i]+'</svg>';}
 const BOOTS=["mont","sig","bar","wake","off"],BOOTNAME={mont:"Montage",sig:"Signature",bar:"Light bar",wake:"Hardware wake",off:"No startup"};
 const BOOTCAP={mont:"Game art flips past faster and faster, the view pulls back until it plays inside the letters, then the name turns solid. About 11 seconds.",sig:"Light travels the bar, the console wakes, and the screen dives through it to break out above the clouds. About 10 seconds.",bar:"The light bar ignites and the screen rushes forward. About 9 seconds.",wake:"The console lights up, then the screen dives into the light bar. About 9 seconds.",off:"Go straight to the home screen."};
-let CFG={boot:"mont",user:0,ask:1,wake:1,fps:1,bat:1,snd:1};
+let CFG={boot:"mont",user:0,ask:1,wake:1,fps:1,bat:1,snd:1,logs:0};
 try{Object.assign(CFG,JSON.parse(localStorage.getItem("bs77cfg")||"{}"));}catch(e){}
 if(CFG.user>=PEOPLE.length||CFG.user<0)CFG.user=0;
 function save(){try{localStorage.setItem("bs77cfg",JSON.stringify(CFG));}catch(e){}}
@@ -758,13 +758,14 @@ const SROWS=[
   {l:"Show frame rate",k:"fps",bool:1},
   {l:"Show controller battery",k:"bat",bool:1},
   {l:"Sound",k:"snd",bool:1},
+  {l:"Blacknut recent games",k:"logs",bool:1},
   {l:"Automatic cache clearing",val:()=>(B.a11y&&B.a11y())?"On":"Off",go:()=>{if(!B.a11ySettings)return;const r=B.a11ySettings();if(r===1)toast("Automatic cache clearing is on");else if(r===0)toast("Automatic cache clearing is off");setTimeout(()=>{try{paintSet();}catch(e){}},900);}},
   {l:"Close all and clear caches",go:()=>{const pk=SERVICES.filter(s=>!s.sys&&s.pkg).map(s=>s.pkg).join(",");if(!pk){toast("No apps to clean");return;}const r=B.cleanAll?B.cleanAll(pk):0;toast(r?"Cleaning up in the background\u2026":"Apps closed. Turn on Automatic cache clearing to clear caches too");}},
   {l:"Android system settings",go:()=>B.settings()},
   {l:"Back to home",go:()=>goHome()}];
 function rowVal(r){if(r.val)return r.val();if(r.bool)return CFG[r.k]?"On":"Off";if(r.opts)return "\u2039  "+r.fmt(CFG[r.k])+"  \u203a";return "";}
 function paintSet(){$("#setlist").innerHTML=SROWS.map((r,i)=>'<div class="srow'+(i===sf?" focus":"")+'"><span>'+r.l+'</span><span class="v">'+rowVal(r)+"</span></div>").join("");
-  const r=SROWS[sf];$("#setnote").textContent=r.k==="boot"?BOOTCAP[CFG.boot]+" Press A to preview it.":r.l==="User settings"?"Rename your profile, set or change its PIN, or remove it. Only the profile you are signed in as is shown. Switch users with a triple press of Home.":r.k==="fps"?"The launcher's own frame rate. Cloud apps run separately and report their own.":r.k==="bat"?"Battery of a paired controller, when the controller reports it.":r.l==="Software update"?"Looks on GitHub for a newer BS77. Press A to check, or to install one that is waiting.":r.l==="Close all and clear caches"?"Closes every cloud app and clears its cache while a plain screen covers the work.":r.val?"Lets Clear cache press the button for you. Press A to switch it on or off.":"";}
+  const r=SROWS[sf];$("#setnote").textContent=r.k==="boot"?BOOTCAP[CFG.boot]+" Press A to preview it.":r.l==="User settings"?"Rename your profile, set or change its PIN, or remove it. Only the profile you are signed in as is shown. Switch users with a triple press of Home.":r.k==="fps"?"The launcher's own frame rate. Cloud apps run separately and report their own.":r.k==="bat"?"Battery of a paired controller, when the controller reports it.":r.k==="logs"?"Reads the box log to find the last Blacknut games you played. While this is on, Android asks to allow log access each time BS77 starts. Off by default.":r.l==="Software update"?"Looks on GitHub for a newer BS77. Press A to check, or to install one that is waiting.":r.l==="Close all and clear caches"?"Closes every cloud app and clears its cache while a plain screen covers the work.":r.val?"Lets Clear cache press the button for you. Press A to switch it on or off.":"";}
 function openSettings(){sf=0;show("set");paintSet();}
 function changeRow(d){const r=SROWS[sf];if(r.bool){CFG[r.k]=CFG[r.k]?0:1;if(r.k==="snd")soundOn=!!CFG.snd;}
   else if(r.opts){const i=r.opts.indexOf(CFG[r.k]);CFG[r.k]=r.opts[(i+d+r.opts.length)%r.opts.length];}else return;
