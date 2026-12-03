@@ -11,6 +11,7 @@
 
     <!-- Lets the home screen close a cloud app from its tile menu. -->
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
+    <uses-permission android:name="android.permission.READ_LOGS" />
 
     <!-- Lets the Settings row switch the cache cleaner on itself. Granted once over adb: pm grant com.bs77.launcher android.permission.WRITE_SECURE_SETTINGS -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />

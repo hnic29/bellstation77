@@ -47,6 +47,27 @@ def main():
     if len(sys.argv) < 2:
         print(__doc__)
         return 1
+    if sys.argv[1] == "--sync":
+        # python pin_game.py --sync   Names the Blacknut games played on the box (from its log) so the home row can show them.
+        ids = []
+        for m in re.finditer(r'__android_play.*?"game":"([0-9a-f]{24})"', adb("logcat", "-d", "ReactNativeHandler:I", "*:S")):
+            if m.group(1) not in ids:
+                ids.append(m.group(1))
+        for gid in ids[-6:]:
+            try:
+                req = urllib.request.Request("https://www.blacknut.com/en/game/" + gid, headers={"User-Agent": "Mozilla/5.0"})
+                html = urllib.request.urlopen(req, timeout=20).read().decode("utf8", "ignore")
+                t = re.search(r"<title>([^<]*?)(?: - Video Game)?</title>", html)
+                name = re.sub(r"&#?\w+;", "", t.group(1)).strip()[:40].replace("|", " ") if t else ""
+            except Exception as e:
+                print("%s: could not look up (%s)" % (gid, e))
+                continue
+            if not name:
+                continue
+            th = thumbnail(name)
+            adb("shell", "am", "start", "-n", "com.bs77.launcher/.MainActivity", "--es", "pin", '"meta|black|%s|%s|%s"' % (gid, name, th or ""))
+            print("Named %s%s" % (name, "" if th else " (no picture)"))
+        return 0
     if sys.argv[1] == "--luna":
         # python pin_game.py --luna "https://luna.amazon.com/game/<slug>/<ASIN>" "Game name"
         m = re.match(r"https://luna\.amazon\.com/game/([a-z0-9-]+)/(B0[A-Z0-9]{8})", sys.argv[2] if len(sys.argv) > 2 else "")

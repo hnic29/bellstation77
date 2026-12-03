@@ -298,6 +298,31 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** Blacknut game ids from the box log, as [[seconds, id], ...] oldest first. Needs READ_LOGS (granted over adb); [] without it. */
+        @JavascriptInterface
+        public String recentPlays() {
+            JSONArray out = new JSONArray();
+            try {
+                Process pr = Runtime.getRuntime().exec(new String[]{"logcat", "-d", "-v", "epoch", "ReactNativeHandler:I", "*:S"});
+                java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(pr.getInputStream()));
+                java.util.regex.Pattern rx = java.util.regex.Pattern.compile("^\\s*(\\d+)\\.\\d+ .*__android_play.*?\"game\":\"([0-9a-f]{24})\"");
+                String line, lastId = ""; long lastT = 0;
+                while ((line = br.readLine()) != null) {
+                    java.util.regex.Matcher m = rx.matcher(line);
+                    if (!m.find()) continue;
+                    long t = Long.parseLong(m.group(1));
+                    String id = m.group(2);
+                    if (id.equals(lastId) && t - lastT < 5) continue; // the app logs each start twice
+                    lastId = id; lastT = t;
+                    out.put(new JSONArray().put(t).put(id));
+                }
+                pr.destroy();
+            } catch (Exception e) {
+                // no permission or no logcat: return what we have
+            }
+            return out.toString();
+        }
+
         /** Opens a game inside a cloud app by link. Only the app's own link scheme is allowed. */
         @JavascriptInterface
         public boolean launchGame(final String pkg, final String uri) {
