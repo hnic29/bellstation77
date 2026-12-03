@@ -136,6 +136,7 @@ def main():
         stop("The install failed:\n" + out)
     for perm in ("android.permission.WRITE_SECURE_SETTINGS", "android.permission.READ_LOGS"):
         adb(adb_path, box, "shell", "pm", "grant", PKG, perm)
+    adb(adb_path, box, "shell", "appops", "set", PKG, "REQUEST_INSTALL_PACKAGES", "allow")  # lets BS77 update itself
     adb(adb_path, box, "shell", "settings", "put", "secure", "enabled_accessibility_services",
         PKG + "/" + PKG + ".ClearCacheService")
     say("  Installed.")

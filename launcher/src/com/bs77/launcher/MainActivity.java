@@ -6,6 +6,8 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.IntentFilter;
 import android.content.Intent;
+import android.app.PendingIntent;
+import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Color;
@@ -30,6 +32,9 @@ import org.json.JSONObject;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -42,6 +47,10 @@ import java.util.Set;
 public class MainActivity extends Activity {
     private static final String HOST = "bs77.local";
     static volatile MainActivity front;
+    /** Where releases are published. Update checks and downloads only ever talk to this repository. */
+    static final String REPO = "hnic29/bellstation77";
+
+    void updateFail(final String m) { runOnUiThread(() -> js("window.onUpdateFail&&onUpdateFail(" + JSONObject.quote(m) + ")")); }
 
     void profileKey() { runOnUiThread(() -> js("window.onBoxProfile&&onBoxProfile()")); }
 
@@ -296,6 +305,117 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 return false;
             }
+        }
+
+        /** This copy's version number (the release number it matches). */
+        @JavascriptInterface
+        public int version() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 0; }
+        }
+
+        /** Asks GitHub for the newest release. Answer arrives in window.onUpdate as JSON: {cur, latest, name, notes, url} or {err}. */
+        @JavascriptInterface
+        public void checkUpdate() {
+            new Thread(new Runnable() {
+                public void run() {
+                    String r;
+                    try {
+                        HttpURLConnection c = (HttpURLConnection) new URL("https://api.github.com/repos/" + REPO + "/releases/latest").openConnection();
+                        c.setConnectTimeout(8000);
+                        c.setReadTimeout(8000);
+                        c.setRequestProperty("User-Agent", "BS77-launcher");
+                        c.setRequestProperty("Accept", "application/vnd.github+json");
+                        if (c.getResponseCode() != 200) throw new IOException("GitHub answered " + c.getResponseCode());
+                        java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                        InputStream in = c.getInputStream();
+                        byte[] buf = new byte[8192];
+                        int n;
+                        while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+                        in.close();
+                        JSONObject j = new JSONObject(bo.toString("UTF-8"));
+                        String tag = j.optString("tag_name", "");
+                        int latest = Integer.parseInt(tag.replaceAll("[^0-9]", ""));
+                        String url = "";
+                        JSONArray as = j.optJSONArray("assets");
+                        for (int k = 0; as != null && k < as.length(); k++) {
+                            JSONObject a = as.getJSONObject(k);
+                            if (a.optString("name", "").endsWith(".apk")) { url = a.optString("browser_download_url", ""); break; }
+                        }
+                        JSONObject o = new JSONObject();
+                        o.put("cur", version());
+                        o.put("latest", latest);
+                        o.put("name", j.optString("name", tag));
+                        o.put("notes", j.optString("body", ""));
+                        o.put("url", url);
+                        r = o.toString();
+                    } catch (Exception e) {
+                        r = "{\"err\":" + JSONObject.quote(String.valueOf(e.getMessage())) + "}";
+                    }
+                    final String res = r;
+                    web.post(new Runnable() {
+                        public void run() { js("window.onUpdate&&onUpdate(" + JSONObject.quote(res) + ")"); }
+                    });
+                }
+            }).start();
+        }
+
+        /** Downloads the release APK and hands it to Android's installer, which asks you to confirm. */
+        @JavascriptInterface
+        public void installUpdate(final String url) {
+            if (url == null || !url.startsWith("https://github.com/" + REPO + "/releases/download/")) { updateFail("That is not a BS77 release."); return; }
+            if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        try {
+                            startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                        } catch (Exception e) { /* ignore */ }
+                    }
+                });
+                updateFail("Allow BS77 to install apps on the screen that just opened, then choose Update again.");
+                return;
+            }
+            new Thread(new Runnable() {
+                public void run() {
+                    try {
+                        PackageInstaller pi = getPackageManager().getPackageInstaller();
+                        PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+                        p.setAppPackageName(getPackageName());
+                        int id = pi.createSession(p);
+                        PackageInstaller.Session s = pi.openSession(id);
+                        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                        c.setConnectTimeout(10000);
+                        c.setReadTimeout(20000);
+                        c.setRequestProperty("User-Agent", "BS77-launcher");
+                        if (c.getResponseCode() != 200) { s.abandon(); throw new IOException("download failed (" + c.getResponseCode() + ")"); }
+                        long len = c.getContentLength();
+                        InputStream in = c.getInputStream();
+                        OutputStream out = s.openWrite("bs77.apk", 0, len > 0 ? len : -1);
+                        byte[] buf = new byte[65536];
+                        long got = 0; int last = -1, n;
+                        while ((n = in.read(buf)) > 0) {
+                            out.write(buf, 0, n);
+                            got += n;
+                            if (len > 0) {
+                                final int pct = (int) (got * 100 / len);
+                                if (pct != last) {
+                                    last = pct;
+                                    web.post(new Runnable() {
+                                        public void run() { js("window.onUpdateProgress&&onUpdateProgress(" + pct + ")"); }
+                                    });
+                                }
+                            }
+                        }
+                        s.fsync(out);
+                        out.close();
+                        in.close();
+                        PendingIntent pe = PendingIntent.getBroadcast(MainActivity.this, id, new Intent(MainActivity.this, UpdateReceiver.class),
+                                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
+                        s.commit(pe.getIntentSender());
+                    } catch (Exception e) {
+                        updateFail("The update could not be downloaded. Check the internet connection.");
+                    }
+                }
+            }).start();
         }
 
         /** Blacknut game ids from the box log, as [[seconds, id], ...] oldest first. Needs READ_LOGS (granted over adb); [] without it. */
