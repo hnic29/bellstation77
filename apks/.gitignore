@@ -1,0 +1,5 @@
+# keep downloaded app files out of the repository
+*.apk
+*.apkm
+*.xapk
+*.apks
