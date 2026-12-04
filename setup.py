@@ -22,7 +22,7 @@ def say(msg=""):
 
 
 def step(n, title):
-    say("\n[%d/6] %s" % (n, title))
+    say("\n[%d/7] %s" % (n, title))
 
 
 def ask(question, default=True):
@@ -150,6 +150,17 @@ def main():
             say("  That did not finish; the Google TV home was left on. Try again later with: python tools/debloat.py")
     else:
         say("  Skipped. Open BS77 from the apps row, or run later:  python tools/debloat.py")
+
+    step(7, "Cloud apps that are not in the Play Store (Amazon Luna, Boosteroid)")
+    say("  Some boxes do not offer these two in their Play Store. They can be installed from a file you download once.")
+    if ask("  Install them now?", default=True):
+        try:
+            import sideload
+            sideload.main(adb_path, box, sdk, yes=YES)
+        except Exception as e:
+            say("  That did not finish (%s). Try later with: python tools/sideload.py" % e)
+    else:
+        say("  Skipped. Run later:  python tools/sideload.py")
 
     adb(adb_path, box, "shell", "am", "start", "-n", PKG + "/.MainActivity")
     say("\nAll done. BS77 is starting on the TV: follow the welcome steps there (your name, an optional PIN, and which apps you want).")

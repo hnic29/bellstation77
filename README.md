@@ -9,6 +9,7 @@ Work done on the onn 4K Streaming Box (Android 14, 32-bit) that this project was
 - `launcher/signing/` – the signing key and its password. Keep private. Updates to the launcher must be signed with this key.
 - `tools/tv.py` – helper for driving the box over ADB. The box address is saved in `box.json` by setup (or set `BS77_BOX`).
 - `tools/install2.py` – installs apps through the box's own Play Store.
+- `tools/sideload.py` – installs Amazon Luna and Boosteroid from a downloaded file, after checking its signature.
 - `tools/debloat.py` – switches off the bundled streaming apps and makes BS77 the home screen.
 - `tools/restore.py` – undoes everything `debloat.py` did. `--remove` also uninstalls the launcher.
 - `backup/` – package lists taken before any change.
@@ -27,7 +28,7 @@ Work done on the onn 4K Streaming Box (Android 14, 32-bit) that this project was
 
 The script downloads the Android build tools it needs (about 130 MB, once, into `.sdk/`), builds and signs the launcher, connects to the box (accept the "Allow USB debugging" prompt on the TV), installs the app, grants its permissions, and offers to make BS77 the home screen. It runs in a few minutes and can be run again at any time to update. `python setup.py --box 192.168.1.50 --yes` skips the questions.
 
-Then install your cloud gaming apps on the box from its Play Store. The tile for each app lights up as soon as it is installed. Optional shortcut for the Play Store apps: `python tools/install2.py com.nvidia.geforcenow com.valvesoftware.steamlink com.blacknut.app com.blade.shadowcloudgaming eu.hetko.xbplayer`. Amazon Luna and Boosteroid are not offered to this box by the Play Store; install their APKs yourself with `adb install` (`adb install-multiple` for split APKs).
+Then install your cloud gaming apps on the box from its Play Store. The tile for each app lights up as soon as it is installed. Optional shortcut for the Play Store apps: `python tools/install2.py com.nvidia.geforcenow com.valvesoftware.steamlink com.blacknut.app com.blade.shadowcloudgaming eu.hetko.xbplayer`. Amazon Luna and Boosteroid are not offered by the Play Store on some boxes: setup offers to install them for you from a file you download once from APKMirror (it checks the file is genuinely signed by the app's maker first). Run it again any time with `python tools/sideload.py`.
 
 **Keep `launcher/signing/`** (created by the first build; never uploaded). An update only installs over an existing copy if it is signed with the same key. If you lose it, setup offers to remove the old copy first (its saved settings go with it).
 
@@ -50,7 +51,7 @@ Then install your cloud gaming apps on the box from its Play Store. The tile for
 Home screen: BS77 (`com.bs77.launcher`). Cloud apps installed and shown as tiles:
 GeForce NOW, Xbox (the `eu.hetko.xbplayer` app, shown as "Xbox"), Shadow PC, Steam Link, Blacknut, PlayStation (PS Remote Play for TV, `com.playstation.remoteplay.tv`, streams from your own PS5 or PS4; Play Store, needs Android TV 12 or newer and a DualSense or DualShock 4),
 Amazon Luna (`com.amazon.spiderpork`, installed from its APK) and Boosteroid (`com.boosteroidtv.streaming`, installed from its split APKs).
-The Luna and Boosteroid install scripts are in the `bellstation77` folder; both point at the box's address.
+Both can be installed with `python tools/sideload.py`.
 
 Switched off (not deleted; `pm disable-user`):
 
