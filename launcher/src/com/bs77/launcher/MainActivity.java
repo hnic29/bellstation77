@@ -431,6 +431,54 @@ public class MainActivity extends Activity {
             }).start();
         }
 
+        /** Looks up a Blacknut game's name and box art on blacknut.com and hands them to the home screen as a "meta|black|id|name|picture" message. */
+        @JavascriptInterface
+        public void lookupGame(final String id) {
+            if (id == null || !id.matches("[0-9a-f]{24}")) return;
+            new Thread(new Runnable() {
+                public void run() {
+                    try {
+                        HttpURLConnection c = (HttpURLConnection) new URL("https://www.blacknut.com/en/game/" + id).openConnection();
+                        c.setRequestProperty("User-Agent", "Mozilla/5.0");
+                        c.setConnectTimeout(10000);
+                        c.setReadTimeout(15000);
+                        java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                        java.io.InputStream in = c.getInputStream();
+                        byte[] b = new byte[8192];
+                        int n;
+                        while ((n = in.read(b)) > 0 && bo.size() < 600000) bo.write(b, 0, n);
+                        in.close();
+                        String html = bo.toString("UTF-8");
+                        java.util.regex.Matcher t = java.util.regex.Pattern.compile("<title>([^<]*?)(?: - Video Game)?</title>").matcher(html);
+                        if (!t.find()) return;
+                        String name = t.group(1).replaceAll("&#?\\w+;", "").replace("|", " ").trim();
+                        if (name.length() > 40) name = name.substring(0, 40);
+                        if (name.length() == 0) return;
+                        String pic = "";
+                        java.util.regex.Matcher im = java.util.regex.Pattern.compile("property=\"og:image\" content=\"(https://prod-images\\.blacknut\\.net/[A-Za-z0-9_./-]+)\"").matcher(html);
+                        if (im.find()) {
+                            try {
+                                HttpURLConnection ic = (HttpURLConnection) new URL(im.group(1)).openConnection();
+                                ic.setConnectTimeout(10000);
+                                ic.setReadTimeout(15000);
+                                android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeStream(ic.getInputStream());
+                                if (bm != null) {
+                                    android.graphics.Bitmap sm = android.graphics.Bitmap.createScaledBitmap(bm, 320, 180, true);
+                                    java.io.ByteArrayOutputStream jo = new java.io.ByteArrayOutputStream();
+                                    sm.compress(android.graphics.Bitmap.CompressFormat.JPEG, 62, jo);
+                                    pic = "data:image/jpeg;base64," + android.util.Base64.encodeToString(jo.toByteArray(), android.util.Base64.NO_WRAP);
+                                }
+                            } catch (Exception e) { /* name only */ }
+                        }
+                        final String msg = "meta|black|" + id + "|" + name + "|" + pic;
+                        web.post(new Runnable() {
+                            public void run() { js("window.onPinGame&&onPinGame(" + JSONObject.quote(msg) + ")"); }
+                        });
+                    } catch (Exception e) { /* offline: the card keeps its generic name */ }
+                }
+            }).start();
+        }
+
         private String readRecent() {
             JSONArray out = new JSONArray();
             try {

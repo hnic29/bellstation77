@@ -1,6 +1,6 @@
 # BS77 box setup
 
-Work done on the onn 4K Streaming Box (Android 14, 32-bit) that was at 10.1.77.218.
+Work done on the onn 4K Streaming Box (Android 14, 32-bit) that this project was built on.
 
 ## What is in this folder
 
@@ -17,7 +17,11 @@ Work done on the onn 4K Streaming Box (Android 14, 32-bit) that was at 10.1.77.2
 
 1. Install **Python 3** (python.org, tick "Add python.exe to PATH" on Windows) and **Java** (a JDK 11 or newer, from adoptium.net).
 2. On the box, switch on debugging: Settings > System > Developer options > USB debugging (and Wireless/Network debugging). Developer options appears after tapping Settings > System > About > Android TV OS build seven times. Note the box's IP address (About > Status).
-3. Run the setup:
+3. Run the setup, either with one line that downloads this repository and starts setup for you:
+   - **Windows (PowerShell):** `irm https://raw.githubusercontent.com/hnic29/bellstation77/main/install.ps1 | iex`
+   - **Mac / Linux:** `curl -fsSL https://raw.githubusercontent.com/hnic29/bellstation77/main/install.sh | sh`
+
+   (It puts everything in a `bellstation77` folder in your home folder. The scripts are short: [install.ps1](install.ps1) and [install.sh](install.sh). Running a script straight from the internet means trusting it, so read it first if you prefer.) Or download the repository yourself and run:
    - **Windows:** double-click `setup.bat`
    - **Mac / Linux:** `python3 setup.py`
 
@@ -43,10 +47,10 @@ Then install your cloud gaming apps on the box from its Play Store. The tile for
 
 ## State of the box (3 December 2026)
 
-Home screen: BS77 (`com.bs77.launcher`), at 10.1.77.218. Cloud apps installed and shown as tiles:
+Home screen: BS77 (`com.bs77.launcher`). Cloud apps installed and shown as tiles:
 GeForce NOW, Xbox (the `eu.hetko.xbplayer` app, shown as "Xbox"), Shadow PC, Steam Link, Blacknut, PlayStation (PS Remote Play for TV, `com.playstation.remoteplay.tv`, streams from your own PS5 or PS4; Play Store, needs Android TV 12 or newer and a DualSense or DualShock 4),
 Amazon Luna (`com.amazon.spiderpork`, installed from its APK) and Boosteroid (`com.boosteroidtv.streaming`, installed from its split APKs).
-The Luna and Boosteroid install scripts are in the `bellstation77` folder; both point at 10.1.77.218.
+The Luna and Boosteroid install scripts are in the `bellstation77` folder; both point at the box's address.
 
 Switched off (not deleted; `pm disable-user`):
 
