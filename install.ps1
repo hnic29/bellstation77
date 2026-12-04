@@ -23,11 +23,23 @@ Remove-Item $zip -Force
 $keep = @("launcher\signing", "box.json", ".sdk")
 $new = Join-Path $tmp "bellstation77-main"
 if (Test-Path $dest) {
+    # A previous run leaves this window inside the folder and adb running from it; both block the delete.
+    Set-Location $env:USERPROFILE
+    Get-Process adb -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Get-Process java -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$dest*" } | Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 1
     foreach ($k in $keep) {
         $old = Join-Path $dest $k
         if (Test-Path $old) { Move-Item $old (Join-Path $env:TEMP ("bs77keep-" + ($k -replace "[\\.]", "_"))) -Force }
     }
-    Remove-Item $dest -Recurse -Force
+    for ($i = 0; $i -lt 5 -and (Test-Path $dest); $i++) {
+        Remove-Item $dest -Recurse -Force -ErrorAction SilentlyContinue
+        if (Test-Path $dest) { Start-Sleep -Seconds 2 }
+    }
+    if (Test-Path $dest) {
+        Write-Host "Could not replace $dest because something is using it. Close other PowerShell/Explorer windows open in that folder and run this again."
+        return
+    }
 }
 Move-Item $new $dest
 foreach ($k in $keep) {
