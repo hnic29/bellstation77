@@ -7,11 +7,32 @@ $dest = Join-Path $env:USERPROFILE "bellstation77"
 $zip = Join-Path $env:TEMP "bellstation77.zip"
 $tmp = Join-Path $env:TEMP "bellstation77-unpack"
 
-$py = Get-Command python -ErrorAction SilentlyContinue
-if (-not $py) {
-    Write-Host "Python 3 is not installed. Get it from https://www.python.org/downloads/ (tick 'Add python.exe to PATH'), then run this again."
-    return
+function Update-PathNow {
+    $env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [Environment]::GetEnvironmentVariable("Path", "User")
 }
+function Test-Works($exe, $arg) {
+    $old = $ErrorActionPreference; $ErrorActionPreference = "SilentlyContinue"
+    try { $null = & $exe $arg 2>&1; return ($LASTEXITCODE -eq 0) } catch { return $false } finally { $ErrorActionPreference = $old }
+}
+function Install-IfMissing($name, $exe, $arg, $wingetId) {
+    if (Test-Works $exe $arg) { return $true }
+    Write-Host "$name is not installed. Installing it for you (Windows may ask permission)..."
+    if (Get-Command winget -ErrorAction SilentlyContinue) {
+        winget install --id $wingetId -e --silent --accept-package-agreements --accept-source-agreements | Out-Null
+        Update-PathNow
+        if (Test-Works $exe $arg) { return $true }
+        # Fresh installs can sit in their usual folders before PATH catches up
+        foreach ($g in @("$env:ProgramFiles\Eclipse Adoptium\*\bin", "$env:LOCALAPPDATA\Programs\Python\Python3*", "$env:ProgramFiles\Python3*")) {
+            foreach ($d in (Get-ChildItem $g -Directory -ErrorAction SilentlyContinue)) { $env:Path = "$($d.FullName);$env:Path" }
+            foreach ($d in (Get-Item $g -ErrorAction SilentlyContinue)) { $env:Path = "$($d.FullName);$env:Path" }
+        }
+        if (Test-Works $exe $arg) { return $true }
+    }
+    Write-Host "Could not install $name automatically. Install it by hand, then run this again."
+    return $false
+}
+if (-not (Install-IfMissing "Python 3" "python" "--version" "Python.Python.3.12")) { Write-Host "Get Python from https://www.python.org/downloads/ (tick 'Add python.exe to PATH')."; return }
+if (-not (Install-IfMissing "Java (JDK 17)" "javac" "-version" "EclipseAdoptium.Temurin.17.JDK")) { Write-Host "Get Java from https://adoptium.net/"; return }
 
 Write-Host "Downloading BS77..."
 Invoke-WebRequest "https://github.com/hnic29/bellstation77/archive/refs/heads/main.zip" -OutFile $zip
