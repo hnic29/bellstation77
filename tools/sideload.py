@@ -13,10 +13,10 @@ sys.path.insert(0, os.path.join(ROOT, "launcher"))
 
 # cert = SHA-256 of the maker's signing certificate (the same for every version of the app)
 APPS = [
-    {"name": "Amazon Luna", "pkg": "com.amazon.spiderpork", "match": "spiderpork",
+    {"name": "Amazon Luna", "pkg": "com.amazon.spiderpork", "match": "spiderpork|amazon-luna",
      "cert": "2f19adeb284eb36f7f07786152b9a1d14b21653203ad0b04ebbf9c73ab6d7625",
      "url": "https://www.apkmirror.com/?post_type=app_release&searchtype=apk&s=amazon+luna+com.amazon.spiderpork"},
-    {"name": "Boosteroid Cloud Gaming TV", "pkg": "com.boosteroidtv.streaming", "match": "boosteroidtv",
+    {"name": "Boosteroid Cloud Gaming TV", "pkg": "com.boosteroidtv.streaming", "match": "boosteroidtv|boosteroid-tv",
      "cert": "7359fc3bdb61ac4ca836bb83fd1f2151327d6d511bf80c37a160cd1cf9a2f302",
      "url": "https://www.apkmirror.com/?post_type=app_release&searchtype=apk&s=com.boosteroidtv.streaming"},
 ]
@@ -37,7 +37,7 @@ def run(cmd, timeout=300):
 
 def search_dirs():
     home = os.path.expanduser("~")
-    d = [ROOT, os.path.join(home, "Downloads"), os.path.join(home, "Desktop"), os.path.join(home, "Documents")]
+    d = [os.path.join(ROOT, "apks"), ROOT, os.path.join(home, "Downloads"), os.path.join(home, "Desktop"), os.path.join(home, "Documents")]
     for k in ("OneDrive", "OneDriveConsumer"):
         if os.environ.get(k):
             d += [os.path.join(os.environ[k], "Downloads"), os.path.join(os.environ[k], "Desktop")]
@@ -48,7 +48,7 @@ def find_file(app):
     hits = []
     for d in search_dirs():
         for f in os.listdir(d):
-            if app["match"] in f.lower() and f.lower().endswith(EXTS):
+            if any(m in f.lower() for m in app["match"].split("|")) and f.lower().endswith(EXTS):
                 hits.append(os.path.join(d, f))
     return max(hits, key=os.path.getmtime) if hits else None
 
